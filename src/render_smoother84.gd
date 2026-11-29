@@ -16,6 +16,8 @@ func reset(game,restore_ball: bool=false) -> void:
 	for p in game.players:
 		if p.visual_root:p.visual_root.transform=Transform3D.IDENTITY
 		p.render_previous84={};p.render_current84={}
+		if p.visual_pose_continuity != null:
+			p.visual_pose_continuity.initialized = false
 	previous={};current={}
 
 func before_tick(game) -> void:
@@ -34,6 +36,9 @@ func after_tick(game) -> void:
 	previous=current;current=row
 	if previous.is_empty() or previous.rally!=current.rally or current.time<previous.time or current.time-previous.time>.05:
 		previous=current
+		for p in game.players:
+			if p.visual_pose_continuity != null:
+				p.visual_pose_continuity.initialized = false
 
 func draw(game,fraction: float=-1.0) -> void:
 	if not owns(game):

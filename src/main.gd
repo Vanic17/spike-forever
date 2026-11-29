@@ -872,10 +872,11 @@ func log_rally_event(kind: String, details: Dictionary = {}) -> void:
 func server_index(team: int) -> int:
 	return Tactics.server(team, rotations[team])
 
-func choose_receiver(team: int, point: Vector3, serve_receive: bool = false) -> int:
+func choose_receiver(team: int, point: Vector3, serve_receive: bool = false, excluded: int = -1) -> int:
 	var best := -1
 	var score := INF
 	for i in range(team * 6, team * 6 + 6):
+		if i == excluded: continue
 		var r := Tactics.role_for(self,i)
 		var stance: Vector3 = players[i].stance_for_contact("receive", point)
 		var cost: float = players[i].position.distance_to(stance)
@@ -1197,9 +1198,10 @@ func reachable(index: int, point: Vector3, reach: float = 1.4) -> bool:
 	return Vector2(players[index].position.x - point.x, players[index].position.z - point.z).length() < reach
 
 func receive_ball() -> void:
+	var elite_serve_read: bool = incoming_kind == "serve" and (input_quality > .98 if human_team(possession) and armed else cpu_team(possession) and cpu_defense.timing_quality > .98 and cpu_defense.outcome in ["clean","reflex"])
 	if cpu_team(possession) and cpu_defense.physical_miss:
 		log_rally_event("cpu_unreachable_drive107");miss_contact();return
-	if winner_team>=0:
+	if winner_team>=0 and not elite_serve_read:
 		preload("res://src/winning_shot.gd").failed_save(self)
 		return
 	attack_buffer_start=-1.0; attack_buffer_power=-1.0
@@ -1218,10 +1220,14 @@ func receive_ball() -> void:
 			return
 		miss_contact()
 		return
+	if elite_serve_read:
+		winner_team = -1
+		if replay != null: replay.clear_shot()
 	var q := RallyAI.reception_quality(self,input_quality)
 	if cpu_team(possession) and incoming_kind in ["serve","spike","soft","block"]: q=cpu_defense.quality(q,incoming_power)
 	if use_player_stats: q=PlayerStats.touch_quality(q,PlayerStats.rating(self,receiver,"ricezione" if incoming_kind=="serve" else "difesa"))
 	q=match_management.quality(receiver,q)
+	if elite_serve_read: q = maxf(q, .98)
 	if incoming_kind=="shank" and touches[possession]==1:
 		setter=receiver; pass_quality=maxf(q,0.25); input_quality=pass_quality; out_of_system=-1
 		phase="SET" if possession==0 else "CPU_SET"; armed=true; setter_dump=false; plan_attack(set_dir,false)
@@ -1245,7 +1251,7 @@ func receive_ball() -> void:
 		incoming_kind="free"; incoming_power=.2
 		send_to_court(possession,third_delivery.target,third_delivery.seconds)
 		log_rally_event("third_touch_recovery"); return
-	if cpu_team(possession) and cpu_defense.outcome=="overpass" and incoming_kind in ["serve","spike","soft"]:
+	if not elite_serve_read and cpu_team(possession) and cpu_defense.outcome=="overpass" and incoming_kind in ["serve","spike","soft"]:
 		var over:=Vector3(rng.randf_range(-2.8,2.8),0.105,rng.randf_range(1.2,4.5))
 		incoming_kind="overpass"; incoming_power=0.18; send_to_court(1,over,1.8); log_rally_event("cpu_overpass"); return
 	if possession==1 and block_time<clock_time-0.6:
@@ -1320,9 +1326,12 @@ func queue_recovery(anticipate: bool = false) -> bool:
 	if legend_controls(receiver) and not legend_match.allow_requested_recovery: return false
 	if anticipate:
 		var extreme: Dictionary=preload("res://src/defense_context80.gd").plan(self,receiver)
+		if extreme.is_empty() and preload("res://src/defense_read107.gd").chase(self,receiver):
+			extreme = preload("res://src/contact_rescue.gd").proposal(self,receiver,.48)
 		if not extreme.is_empty():
 			preload("res://src/contact_rescue.gd").commit(self,extreme)
-			late_receive=true;recovery_action="dive";input_quality*=.78
+			late_receive=true;recovery_action="dive"
+			if incoming_kind != "serve" or input_quality <= .98: input_quality *= .78
 			log_rally_event("extreme_recovery",{"actor":receiver,"variant":extreme.variant,"seconds":extreme.seconds})
 			return true
 	# Remove the upright backward bagher entirely. Late saves now require a
@@ -1331,7 +1340,8 @@ func queue_recovery(anticipate: bool = false) -> bool:
 		var plan: Dictionary=preload("res://src/contact_rescue.gd").proposal(self,receiver,.4)
 		if plan.is_empty():return false
 		preload("res://src/contact_rescue.gd").commit(self,plan)
-		late_receive=true;recovery_action="dive";input_quality*=.78
+		late_receive=true;recovery_action="dive"
+		if incoming_kind != "serve" or input_quality <= .98: input_quality *= .78
 		return true
 	var action := "dive"
 	var recovery := BallFlight.intercept(ball_pos,ball_vel,flight_spin,contact_height(action),flight_gravity)
@@ -1861,9 +1871,13 @@ func award(team: int, reason: String) -> void:
 	point_formation.clear()
 	for i in 12:
 		var side := 1.0 if i < 6 else -1.0
-		var centre := Vector3(-0.7 if i < 6 else 0.7, 0, side * 3.3)
-		var angle := float(i % 6) * TAU / 6
-		point_formation.append(centre + Vector3(cos(angle), 0, sin(angle)) * 1.2)
+		var actor = players[i]
+		var own_point := int(i / 6) == team
+		var gesture := posmod(i + rally_serial,6)
+		var is_stuff: bool = has_meta("led_block82") and get_meta("led_block82").get("rally",-1)==rally_serial and get_meta("led_block82").get("team",-1)==team
+		actor.point_gesture = (6 if is_stuff and block_jumps.has(i) else gesture) if own_point else 0
+		var teammate: Vector3 = Vector3(0,0,side*3.3)-actor.position
+		point_formation.append(actor.position+teammate.limit_length(.85 if own_point and gesture>2 else .25))
 	marker.visible = false
 	test_points += 1
 	test_rallies = 0
@@ -2096,12 +2110,14 @@ func try_block(previous: Vector3=Vector3(INF,0,0), seconds: float=0.0) -> void:
 		ball_pos=contact_point
 		if winner_team>=0:
 			match_management.touch(contact_blocker,"block")
-			var side:=1.0 if defender==0 else -1.0
-			var landing:=Vector3(clampf(ball_pos.x,-3.9,3.9),0.105,side*2.0)
-			if soft_contact100:ball_vel=BallFlight.velocity_to(ball_pos,landing,0.48,flight_spin,flight_gravity)
-			else:ball_vel=(landing-ball_pos).normalized()*maxf(1.0,ball_vel.length()*.88)
-			last_touch=defender; phase="LOOSE"; flight_left=100
-			log_rally_event("winning_shot_block_break",{"defender":defender})
+			var lateral := 1.0 if ball_pos.x > 0.0 or (is_zero_approx(ball_pos.x) and contact_side >= 0.0) else -1.0
+			var court_side := signf(ball_pos.z) if absf(ball_pos.z) > .05 else (1.0 if defender == 0 else -1.0)
+			var landing := Vector3(lateral * 6.4, .105, court_side * maxf(.8, absf(ball_pos.z) + .55))
+			var duration := clampf(ball_pos.distance_to(landing) / maxf(12.0, ball_vel.length() * .8), .23, .58)
+			flight_spin *= .25
+			ball_vel = BallFlight.velocity_to(ball_pos, landing, duration, flight_spin, flight_gravity)
+			last_touch=defender; phase="LOOSE"; flight_left=100; marker.visible=false
+			log_rally_event("winning_shot_block_tool",{"defender":defender,"target":landing})
 			if match_audio: match_audio.contact("block",ball_pos,0.3 if soft_contact100 else 0.9)
 			advance_block_tail(tail)
 			return
@@ -2142,7 +2158,7 @@ func advance_block_tail(seconds: float) -> void:
 	flight_left-=seconds
 	if phase in ["RECEIVE","CPU_RECEIVE"] and human_team(possession): receive_deadline-=seconds
 
-func resume_deflection(kind: String) -> void:
+func resume_deflection(kind: String, excluded: int = -1) -> void:
 	if terminal_cpu_block:
 		phase="LOOSE"; flight_left=100; marker.visible=false
 		return
@@ -2150,6 +2166,8 @@ func resume_deflection(kind: String) -> void:
 	# light touch can stay live on whichever side the real rebound reaches.
 	flight_gravity = G
 	var interception := BallFlight.intercept(ball_pos,ball_vel,flight_spin,contact_height("receive"),flight_gravity)
+	if interception.is_empty() and kind == "shank":
+		interception = BallFlight.intercept(ball_pos,ball_vel,flight_spin,.36,flight_gravity)
 	if interception.is_empty() or interception.seconds<0.025 or absf(interception.point.x)>7.0 or absf(interception.point.z)>12.0:
 		phase = "LOOSE"
 		flight_left = 100
@@ -2166,7 +2184,7 @@ func resume_deflection(kind: String) -> void:
 	flight_target = interception.point
 	flight_left = interception.seconds
 	receive_deadline = clock_time+flight_left
-	receiver = choose_receiver(possession,flight_target)
+	receiver = choose_receiver(possession,flight_target,false,excluded)
 	select_receive_pose(receiver,flight_target)
 	preload("res://src/receive_access.gd").sync_performance(self,true)
 	selected = receiver if possession==0 else selected
@@ -2324,7 +2342,7 @@ func move_players(dt: float) -> void:
 			nominal.append(ready)
 		elif phase=="POINT" and point_formation.size()==12:
 			var ready: Vector3=Tactics.serve_position_for(self,i,team,rotations[team],team==server)
-			nominal.append(ready if legend_controls_enabled() and phase_time>1.8 else point_formation[i])
+			nominal.append(ready if phase_time>1.75 else point_formation[i])
 		elif phase=="LOOSE": nominal.append(players[i].target)
 		elif human_wall() and team==wall_team() and Tactics.front(i,rotations[team]): nominal.append(waiting_wall_target(i))
 		else: nominal.append(tactical_target(i,Tactics.slot(i,rotations[team]),team,1.0 if team==0 else -1.0))
@@ -2424,8 +2442,9 @@ func move_players(dt: float) -> void:
 		p.intent.observe(phase + ":" + str(shot_serial), Tactics.role_for(self,i), assignment, clock_time)
 		if chasing_rebound:
 			p.intent.delay=minf(p.intent.delay,.025)
-		if assignment=="approach" and preparing_middle and not p.intent.reacted:
-			p.intent.delay=minf(p.intent.delay,0.008+p.intent.individuality*0.025)
+			p.intent.react_at=minf(p.intent.react_at,clock_time+.025)
+		if assignment=="approach" and (preparing_middle or preparing_front or preparing_setter) and not p.intent.reacted:
+			p.intent.delay=minf(p.intent.delay,(.008 if preparing_middle else .017)+p.intent.individuality*.040)
 			p.intent.react_at=clock_time+maxf(0,p.intent.delay-p.intent.cue_age)
 		var chase_distance: float = p.position.distance_to(flight_target)
 		p.effort = clampf(chase_distance / maxf(0.3, flight_left * 5.4), 0, 1.5) if airborne else 0.0
@@ -2600,6 +2619,7 @@ func move_players(dt: float) -> void:
 		# only passers and floor defenders stay in the low defensive posture.
 		p.relaxed_stance = not p.ready_stance and i != action_actor and not i in blockers
 		p.post_point=phase=="POINT"
+		p.point_gesture_age = phase_time - .10 - float(posmod(i+3,6))*.09
 		p.locomotion(p.velocity.length(), dt)
 		# The first-tempo controller below shares one contact clock across
 		# SET and ATTACK, so its takeoff can precede the setter's touch
@@ -2658,7 +2678,7 @@ func advance_dive_body(index: int, dt: float) -> void:
 	var motion: Dictionary = dive_motions[index]
 	var action: String = motion.action
 	var clip = player.clips[action]
-	var shortened: bool=player.variant_names.get(action,"") in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_roll80","dive_roll_right80"]
+	var shortened: bool=player.variant_names.get(action,"") in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_roll80","dive_roll_right80","dive_libero_side","dive_libero_side_right","dive_libero_slide"]
 	var finish: float=minf(clip.duration,clip.recovery_end+.08) if shortened else clip.duration
 	motion.elapsed += dt
 	motion.source_time = minf(finish, motion.start_time + motion.elapsed * 1.15)

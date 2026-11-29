@@ -1,4 +1,6 @@
 extends "res://src/athlete_next88.gd"
+const Surfaces = preload("res://src/athlete_surfaces109.gd")
+static var athlete_fit110 := not "--graphics-v109" in OS.get_cmdline_user_args()
 var detail:=2
 var full: Dictionary={}
 var saved_original: Dictionary={}
@@ -51,14 +53,35 @@ func restore_face95(appearance: Dictionary):
 	neutral_head95.albedo_color=source.SKIN.get(appearance.get("skin_tone"),Color.WHITE)
 	neutral_head95.albedo_texture=Assets.texture("T_Char_Head_M_Coach02_Base.png" if style=="pelato" else "T_Char_Head_Caucasian_M_02_Base.png")
 	actor.body_parts.head.mesh=load("res://assets/art/visual86/prototype_head.res") if detail>=2 else saved_original.head
+	if detail>=2:
+		var person: Dictionary=actor.libero_identity if actor.libero_active else actor.roster_identity
+		var identity := str(person.get("database_id",person.get("id", "athlete-%s-%s" % [actor.team, actor.number])))
+		var head := Surfaces.face(actor.body_parts.head.mesh, identity)
+		actor.body_parts.head.mesh = Surfaces.fit_under_collar(head, actor.body_parts.cloth.mesh)
+		actor.body_parts.body.mesh = Surfaces.fit_under_collar(actor.body_parts.body.mesh, actor.body_parts.cloth.mesh)
 	actor.body_parts.head.material_override=neutral_head95
 	actor.body_parts.eyes.mesh=saved_original.eyes;actor.body_parts.eyes.material_override=neutral_eyes95
+	if Surfaces.enabled:
+		actor.body_parts.eyes.material_override=Surfaces.eye_material()
 	var color: Color=source.COLORS.get(appearance.get("hair_color"),source.COLORS.marrone)
 	actor.body_parts.hair.visible=style!="pelato"
-	if style!="pelato":source.assign(actor.body_parts.hair,actor,source.STYLES.get(style,source.STYLES.corti),color)
+	if style!="pelato":
+		var hair_name: String=source.STYLES.get(style,source.STYLES.corti)
+		source.assign(actor.body_parts.hair,actor,hair_name,color)
+		# assign() restores the authored source mesh after the quality pass.  Put
+		# the already generated anatomical fit back so the cap follows the skull
+		# instead of intersecting the forehead or floating above the temples.
+		if athlete_fit110:
+			var fitted_hair: Mesh=load("res://assets/art/quality89/fit_"+hair_name+".res")
+			if fitted_hair!=null:actor.body_parts.hair.mesh=fitted_hair
 	var beard: String=str(appearance.get("beard","nessuna"))
 	actor.body_parts.beard.visible=source.BEARDS.has(beard)
-	if source.BEARDS.has(beard):source.assign(actor.body_parts.beard,actor,source.BEARDS[beard],color)
+	if source.BEARDS.has(beard):
+		var beard_name: String=source.BEARDS[beard]
+		source.assign(actor.body_parts.beard,actor,beard_name,color)
+		if athlete_fit110:
+			var fitted_beard: Mesh=load("res://assets/art/quality89/fit_"+beard_name+".res")
+			if fitted_beard!=null:actor.body_parts.beard.mesh=fitted_beard
 func quality(level: int):
 	detail=level
 	if full.is_empty():return
@@ -66,5 +89,7 @@ func quality(level: int):
 	meshes.body=full.body if level>=2 else saved_original.body
 	var cloth: Mesh=saved_original.cloth if level==0 else (load("res://assets/art/athlete87/cloth.res") if level<3 else full.cloth)
 	meshes.cloth=preload("res://src/club_kits.gd").mesh_with_print_uv(cloth)
+	if level>=2:
+		meshes.cloth=Surfaces.jersey(meshes.cloth)
 	super.quality(level)
 	if cloth_material!=null:cloth_material.set_shader_parameter("visual_detail85",float(level))

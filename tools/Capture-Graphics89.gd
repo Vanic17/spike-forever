@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 const League=preload("res://src/league.gd")
 const Kits=preload("res://src/club_kits.gd")
 var game

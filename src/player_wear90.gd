@@ -53,6 +53,16 @@ static func apply(actor) -> void:
 		m.albedo_texture=Assets.texture(["SK_Char_Shoe_M_01_Base02.png","SK_Char_Shoe_M_01_Base05.png","SK_Char_Shoe_M_01_Base08.png"][seed%3])
 		m.albedo_color=[Color("fafaf5"),Color("727d89"),Color("cdda59"),Color("e8a681")][(seed/3)%4]
 		m.normal_texture=Assets.texture("SK_Char_Shoe_M_01_Normal.png");m.normal_enabled=m.normal_texture!=null
+		if preload("res://src/athlete_surfaces109.gd").enabled:
+			var packed:=Assets.texture("T_Char_Shoes_M_01_AORM.png")
+			m.roughness=.88
+			m.roughness_texture=packed
+			m.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+			m.ao_texture=packed
+			m.ao_enabled=packed!=null
+			m.ao_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED
+			m.metallic_specular=.30
+			m.normal_scale=.67
 		materials[material_key]=m
 	shoes.material_override=materials[material_key]
 	actor.set_meta("shoe_model90",seed%4)

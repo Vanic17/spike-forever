@@ -6,6 +6,10 @@ const Assets = preload("res://src/source_assets.gd")
 const ClubKits = preload("res://src/club_kits.gd")
 const MovementIntent = preload("res://src/movement_intent.gd")
 const PoseTree = preload("res://src/pose_animation_tree.gd")
+const VisualBodyMotion = preload("res://src/visual_body_motion.gd")
+const VisualPoseContinuity = preload("res://src/visual_pose_continuity.gd")
+var visual_body_motion: VisualBodyMotion
+var visual_pose_continuity: VisualPoseContinuity
 const MotionPrototypes = preload("res://src/motion_prototypes.gd")
 const PoseHierarchy = preload("res://src/pose_hierarchy.gd")
 var subtree_indices: Array = []
@@ -68,6 +72,8 @@ var reach_action := ""
 var ready_stance := false
 var relaxed_stance := false
 var post_point := false
+var point_gesture := 0
+var point_gesture_age := 0.0
 var block_ready_stance := false
 var look_target := Vector3.ZERO
 var acceleration := Vector3.ZERO
@@ -820,7 +826,7 @@ func apply_pose(_dt: float) -> void:
 		else:
 			var left_arm: bool=(not left_handed) if reach_action=="dump" else (left_handed and reach_action in ["attack","power","float"])
 			if triangle_second98(reach_action):left_arm=variant_names.dump=="dump_down96"
-			var pancake: bool=native_clip_name(clip_name)=="dive_pancake80"
+			var pancake: bool=native_clip_name(clip_name) in ["dive_pancake80","dive_libero_floor"]
 			var palm: int=clip.names.find("RightHand")
 			var palm_basis: Basis=normalized[palm].basis if palm>=0 else Basis.IDENTITY
 			var second_hand98: int=clip.names.find("LeftHand" if left_arm else "RightHand") if triangle_second98(reach_action) else -1
@@ -852,17 +858,47 @@ func apply_pose(_dt: float) -> void:
 					normalized[j].basis = turn * normalized[j].basis
 	preload("res://src/player_pose95.gd").neutral_face(self,normalized)
 	last_pose = normalized
+	if post_point and _dt>0 and (looping or contact_recovery_remaining()<=0):
+		normalized = preload("res://src/point_gesture112.gd").pose(self,normalized,clip.names,clip.parents)
 	native_pose_pass = false
 	var body = model_bank.body
+	var local_pose: Array[Transform3D]=[]
+	local_pose.resize(body.names.size())
+	for i in body.names.size():
+		var mapped: int=animation_bones[i]
+		if mapped<0:
+			local_pose[i]=Transform3D.IDENTITY
+			continue
+		var local: Transform3D=normalized[mapped]
+		if i>0:
+			var parent_mapped: int=animation_bones[body.parents[i]]
+			if parent_mapped>=0: local=normalized[parent_mapped].affine_inverse()*local
+		local_pose[i]=local
+	if VisualPoseContinuity.enabled and _dt>0:
+		if visual_pose_continuity==null: visual_pose_continuity=VisualPoseContinuity.new(body.names)
+		local_pose=visual_pose_continuity.filter(self,clip,local_pose,_dt)
+	elif visual_pose_continuity != null:
+		visual_pose_continuity.initialized = false
+	var secondary := VisualBodyMotion.enabled and _dt > 0
+	if secondary:
+		if visual_body_motion == null:
+			visual_body_motion = VisualBodyMotion.new(body.names)
+		visual_body_motion.sample(self, clip, _dt)
+		secondary = visual_body_motion.weight > .001
 	for i in body.names.size():
 		var idx: int = animation_bones[i]
 		if idx < 0: continue
-		var local := normalized[idx]
+		var local: Transform3D=local_pose[i]
+		var parent_basis := Basis.IDENTITY
 		if i > 0:
 			var parent_idx: int = animation_bones[body.parents[i]]
-			if parent_idx >= 0: local = normalized[parent_idx].affine_inverse() * local
+			if parent_idx >= 0:
+				if secondary: parent_basis = normalized[parent_idx].basis
 		skeleton.set_bone_pose_position(i,local.origin)
-		skeleton.set_bone_pose_rotation(i,local.basis.get_rotation_quaternion())
+		if secondary and visual_body_motion.joints.has(i):
+			skeleton.set_bone_pose_rotation(i, visual_body_motion.rotation(local, parent_basis, visual_body_motion.joints[i]))
+		else:
+			skeleton.set_bone_pose_rotation(i,local.basis.get_rotation_quaternion())
 	if jersey_number:
 		var spine: int = clip.names.find("Spine2")
 		jersey_number.position = normalized[spine].origin + Vector3(0, -0.05, -0.17)

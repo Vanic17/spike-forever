@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 uniform sampler2D markings : source_color, filter_linear_mipmap_anisotropic;
 uniform float visual_detail85=0.0;
+uniform bool competition_finish=false;
 varying vec3 local_point;
 void vertex(){local_point=VERTEX;}
 void fragment(){
@@ -42,5 +43,15 @@ void fragment(){
 		NORMAL_MAP=vec3(vec2(.5)+bump*.028*fade,1.0);
 		NORMAL_MAP_DEPTH=.45;
 		ROUGHNESS=.52+.12*pore+.05*seam;SPECULAR=.36;
+	}
+	if(competition_finish){
+		// Molded synthetic leather softens the small highlights while retaining
+		// a distinct seam and clear panel read in a fast spin.
+		float surface_relief=0.027*pore;
+		ALBEDO *= 1.0 - surface_relief;
+		ROUGHNESS=0.48+0.14*pore+0.11*seam;
+		SPECULAR=0.38;
+		CLEARCOAT=0.08*(1.0-seam);
+		CLEARCOAT_ROUGHNESS=0.48;
 	}
 }

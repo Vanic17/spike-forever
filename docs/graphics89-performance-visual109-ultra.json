@@ -1,0 +1,61 @@
+{
+  "contacts": 26,
+  "draw_calls": {
+    "max": 1896.0,
+    "mean": 1878.28131416838,
+    "p95": 1892.0,
+    "p99": 1895.0
+  },
+  "frame": {
+    "max_ms": 23.726,
+    "mean_ms": 10.95953045859,
+    "p95_ms": 14.92,
+    "p99_ms": 18.927
+  },
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "gpu_render_ms": {
+    "max_ms": 6.30399990081787,
+    "mean_ms": 5.9034667971361,
+    "p95_ms": 6.09600019454956,
+    "p99_ms": 6.17799997329712
+  },
+  "label": "visual109-ultra",
+  "limits": "Real asynchronous 120Hz simulation and renderer. Fixed repeatable receive/set/pipe. One local run, not all match situations. VRAM is engine allocation, not driver-wide usage.",
+  "mean_fps": 91.2447849639588,
+  "measured_s": 16.0080066666667,
+  "msaa": 3,
+  "physics_tick_cpu": {
+    "max_ms": 7.09,
+    "mean_ms": 1.9035087962963,
+    "p95_ms": 3.423,
+    "p99_ms": 4.675
+  },
+  "physics_warmup_s": 2,
+  "preset": "ultra",
+  "primitives": {
+    "max": 28415845.0,
+    "mean": 28167661.1902806,
+    "p95": 28335221.0,
+    "p99": 28364317.0
+  },
+  "render_scale": 1.0,
+  "renderer": "forward_plus",
+  "renderer_cpu_ms": {
+    "max_ms": 2.6029999256134,
+    "mean_ms": 1.08932511876659,
+    "p95_ms": 1.15199995040894,
+    "p99_ms": 1.67599999904633
+  },
+  "samples": 1461,
+  "ssao": true,
+  "ssil": true,
+  "ssr": true,
+  "video_memory_bytes": {
+    "max": 2749421936.0,
+    "mean": 2749376835.98631,
+    "p95": 2749421936.0,
+    "p99": 2749421936.0
+  },
+  "warmup_s": 4,
+  "window_resolution": "(1920, 1080)"
+}

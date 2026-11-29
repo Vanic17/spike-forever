@@ -130,6 +130,9 @@ func quality(values: Dictionary):
 	for label in ["TriangulatedRoof86","StairHandrails86","RoofPanelFrames86"]:
 		var node=base.get_node_or_null(label)
 		if node!=null:node.visible=quality_level>=1
+	var crowd_setting := clampi(int(values.get("crowd",2)),0,2)
+	for material in arena.crowd_materials:
+		material.set_shader_parameter("crowd_detail",[0.0,.35,1.0][crowd_setting] if quality_level>=1 else 0.0)
 	for node in crowd_original:
 		node.lod_bias=[.15,.40,.80,1.15][quality_level]
 		var key: String=str(node.get_instance_id())+":"+str(quality_level)
@@ -147,6 +150,10 @@ func quality(values: Dictionary):
 					mesh.surface_set_material(s,crowd_extra[extra_key])
 			crowd_cache[key]=mesh
 		node.multimesh.mesh=crowd_cache[key]
+		for surface in node.multimesh.mesh.get_surface_count():
+			var material = node.multimesh.mesh.surface_get_material(surface)
+			if material is ShaderMaterial:
+				material.set_shader_parameter("crowd_detail",[0.0,.35,1.0][crowd_setting] if quality_level>=1 else 0.0)
 		var density: float=minf([.35,.65,1.0][int(values.get("crowd",2))],[.25,.55,1.0,1.0][quality_level])
 		node.multimesh.visible_instance_count=roundi(node.multimesh.instance_count*density)
 	arena.free_zone_material.roughness=.66 if quality_level>0 else .88

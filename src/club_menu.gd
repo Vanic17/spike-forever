@@ -407,6 +407,8 @@ func show_match_formation(side: int, team: Dictionary, return_to: Control,contex
 	var ledger99: Dictionary=game.form99 if context99.is_empty() else context99
 	var stats99: bool=game.online_session.use_player_stats if game.online_session.active else (is_instance_valid(settings_stats) and settings_stats.selected==1)
 	if stats_override99>=0:stats99=stats_override99==1
+	# The formation dialog uses setup slots, including the guest lobby. Slot 0 is always locally controlled.
+	var show_condition := side == 0
 	Condition99.ensure(ledger99,team.roster)
 	formation_return=return_to
 	if is_instance_valid(formation_dialog): formation_dialog.queue_free()
@@ -436,9 +438,9 @@ func show_match_formation(side: int, team: Dictionary, return_to: Control,contex
 		var cell=VBoxContainer.new(); cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL; grid.add_child(cell)
 		var zone_label=Label.new(); cell.add_child(zone_label); zone_labels[index]=zone_label
 		var candidates: Array=team.roster.filter(func(player): return formation_db108.fits_slot(player.role,index)); options[index]=candidates
-		var labels: Array=candidates.map(func(player): return ConditionUI99.names(player,ledger99,stats99))
+		var labels: Array=candidates.map(func(player): return ConditionUI99.names(player,ledger99,stats99) if show_condition else "%d · %s · GEN %d" % [int(player.get("jersey_number",0)),player.name,int(player.get("ratings",{}).get("generale",0))])
 		var pick=picker(cell,labels); pick.add_theme_font_size_override("font_size",13); pick.fit_to_longest_item=false; pick.clip_text=true; pick.custom_minimum_size=Vector2(320,48); controls[index]=pick
-		ConditionUI99.decorate(pick,candidates,ledger99)
+		if show_condition: ConditionUI99.decorate(pick,candidates,ledger99)
 		pick.focus_entered.connect(func():form_scroll99.ensure_control_visible(pick))
 		for j in candidates.size():
 			if candidates[j].id==squad[index].id: pick.select(j)
@@ -470,18 +472,19 @@ func show_match_formation(side: int, team: Dictionary, return_to: Control,contex
 		ok.focus_neighbor_top=ok.get_path_to(controls[6]); ok.focus_neighbor_right=ok.get_path_to(cancel)
 		cancel.focus_neighbor_top=cancel.get_path_to(controls[6]); cancel.focus_neighbor_left=cancel.get_path_to(ok)
 	rotation_pick.item_selected.connect(refresh_rotation); refresh_rotation.call(0)
-	var roster_button99=button(column,"CONDIZIONE DELLA PARTITA / ROSA COMPLETA",func():pass)
-	var roster_grid99: GridContainer=ConditionUI99.list(column,team.roster,ledger99,stats99)
-	roster_button99.focus_entered.connect(func():form_scroll99.ensure_control_visible(roster_grid99))
-	roster_button99.focus_neighbor_bottom=roster_button99.get_path_to(formation_dialog.get_ok_button())
-	roster_button99.focus_neighbor_top=roster_button99.get_path_to(controls[6])
-	controls[6].focus_neighbor_bottom=controls[6].get_path_to(roster_button99)
-	controls[6].focus_next=controls[6].get_path_to(roster_button99)
-	formation_dialog.get_ok_button().focus_neighbor_top=formation_dialog.get_ok_button().get_path_to(roster_button99)
-	rotation_pick.item_selected.connect(func(_index):
+	if show_condition:
+		var roster_button99=button(column,"CONDIZIONE DELLA PARTITA / ROSA COMPLETA",func():pass)
+		var roster_grid99: GridContainer=ConditionUI99.list(column,team.roster,ledger99,stats99)
+		roster_button99.focus_entered.connect(func():form_scroll99.ensure_control_visible(roster_grid99))
+		roster_button99.focus_neighbor_bottom=roster_button99.get_path_to(formation_dialog.get_ok_button())
+		roster_button99.focus_neighbor_top=roster_button99.get_path_to(controls[6])
 		controls[6].focus_neighbor_bottom=controls[6].get_path_to(roster_button99)
 		controls[6].focus_next=controls[6].get_path_to(roster_button99)
-		formation_dialog.get_ok_button().focus_neighbor_top=formation_dialog.get_ok_button().get_path_to(roster_button99))
+		formation_dialog.get_ok_button().focus_neighbor_top=formation_dialog.get_ok_button().get_path_to(roster_button99)
+		rotation_pick.item_selected.connect(func(_index):
+			controls[6].focus_neighbor_bottom=controls[6].get_path_to(roster_button99)
+			controls[6].focus_next=controls[6].get_path_to(roster_button99)
+			formation_dialog.get_ok_button().focus_neighbor_top=formation_dialog.get_ok_button().get_path_to(roster_button99))
 	label(column,"A / Croce: scegli · frecce / stick sinistro: naviga · B / Cerchio: annulla")
 	formation_dialog.confirmed.connect(func():
 		match_rosters[side]=squad.duplicate();match_rotations[side]=rotation_pick.selected;formation_done99[side]=str(team.id)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Surfaces = preload("res://src/athlete_surfaces109.gd")
 var actor
 var original: Dictionary={}
 var detail:=2
@@ -19,5 +20,15 @@ func apply():
 		actor.body_parts.body.mesh=original.body;actor.body_parts.head.mesh=original.head
 	var mesh: Mesh=original.cloth
 	if detail>0:mesh=load("res://assets/art/athlete88/cloth.res" if detail==3 else "res://assets/art/athlete87/cloth.res")
-	actor.body_parts.cloth.mesh=preload("res://src/club_kits.gd").mesh_with_print_uv(mesh)
+	var garment := preload("res://src/club_kits.gd").mesh_with_print_uv(mesh)
+	if detail>=2:
+		var person: Dictionary=actor.libero_identity if actor.libero_active else actor.roster_identity
+		var identity := str(person.get("database_id",person.get("id", "athlete-%s-%s" % [actor.team, actor.number])))
+		garment = Surfaces.jersey(garment)
+		var head := Surfaces.face(actor.body_parts.head.mesh, identity)
+		actor.body_parts.head.mesh = Surfaces.fit_under_collar(head, garment)
+		actor.body_parts.body.mesh = Surfaces.fit_under_collar(actor.body_parts.body.mesh, garment)
+	if Surfaces.enabled and actor.body_parts.has("eyes"):
+		actor.body_parts.eyes.material_override = Surfaces.eye_material()
+	actor.body_parts.cloth.mesh=garment
 	preload("res://src/player_wear90.gd").apply(actor)

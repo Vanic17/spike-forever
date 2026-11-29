@@ -56,9 +56,6 @@ static func draw_contact_cue(canvas: CanvasItem,cue: Dictionary,pad: int,ps: boo
 	if status!="move": command=button+" / "+command
 	text(canvas,Vector2(684,878),command,30,color,552)
 	var seconds:=maxf(0,float(cue.get("seconds",0)))
-	var detail: String=("PREMI UNA VOLTA / NON TENERE PREMUTO" if status!="armed" else "RESTA VICINO AL PUNTO DI CONTATTO")
-	if status=="move": detail=("WASD" if pad<0 else "LS")+" / "+("MOVE TO THE CONTACT POINT" if en else "RAGGIUNGI IL PUNTO DI CONTATTO")
-	text(canvas,Vector2(684,912),detail,20,WHITE,438)
 	text(canvas,Vector2(1144,912),"%.2f s"%seconds,22,color,92)
 	# Guidance only: drawing never arms, moves or modifies a contact.
 	canvas.draw_rect(Rect2(684,927,552,6),Color("30445b"))
@@ -82,8 +79,5 @@ static func draw(canvas: CanvasItem,game,viewport: Vector2,pad: int,ps: bool):
 	canvas.draw_rect(Rect2(58,990,366*energy/100,7),GREEN if energy>30 else Color("ed866a"))
 	var available:=bool(state.get("manual_available",true))
 	text(canvas,Vector2(58,1025),("Ground marker: AI position" if en else "Cerchietto a terra: posizione IA") if available else ("ON THE BENCH" if en else "IN PANCHINA"),17,MUTED,366)
-	card(canvas,Rect2(1410,787,474,257))
-	var rows:=controls(pad,ps,en)
-	for i in rows.size():text(canvas,Vector2(1432,820+i*31),rows[i],20,WHITE if i==0 else MUTED,430)
 	if game.legend_match.has_method("contact_cue"): draw_contact_cue(canvas,game.legend_match.contact_cue(),pad,ps,en)
 	canvas.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)

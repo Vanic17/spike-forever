@@ -13,6 +13,7 @@ var settings: Dictionary={}
 var built:=false
 var palette_wait:=0.0
 var palette_key:=""
+var arena_presentation
 
 func _ready():
 	name="VisualUpgrade85";arena=get_parent()
@@ -81,6 +82,10 @@ func build():
 	refresh_palette()
 	if not "--graphics-baseline85" in OS.get_cmdline_user_args():
 		var revision=load("res://src/visual_graphics86.gd").new();add_child(revision);revision.configure(self)
+	if not "--graphics-classic-baseline" in OS.get_cmdline_user_args():
+		arena_presentation = preload("res://src/arena_presentation.gd").new()
+		add_child(arena_presentation)
+		arena_presentation.configure(self)
 func refresh_palette():
 	var game=arena.get_parent()
 	if game.players.size()!=12:return
@@ -156,3 +161,5 @@ func set_quality(values: Dictionary):
 	world.environment.ambient_light_energy=.42 if level==0 else .38
 	var revision=get_node_or_null("VisualUpgrade86")
 	if revision!=null:revision.quality(values)
+	if arena_presentation != null:
+		arena_presentation.set_quality(values)

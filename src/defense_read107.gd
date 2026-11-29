@@ -45,4 +45,4 @@ static func assess(game) -> Dictionary:
 static func chase(game,index: int) -> bool:
 	# Recover only a touched rebound going out after OUR touch. An opponent's
 	# ball already heading out must still be left alone.
-	return game.phase in ["RECEIVE","CPU_RECEIVE"] and index==game.receiver and game.incoming_kind in ["block","tip","net","shank"] and game.last_touch==game.possession and game.flight_left>.18 and game.flight_left<1.4 and (absf(game.flight_target.x)>4.2 or absf(game.flight_target.z)>8.4) and absf(game.flight_target.x)<7 and absf(game.flight_target.z)<11.5
+	return game.phase in ["RECEIVE","CPU_RECEIVE"] and index==game.receiver and game.incoming_kind in ["block","tip","net","shank"] and game.last_touch==game.possession and game.flight_left>.07 and game.flight_left<1.8 and (game.incoming_kind=="shank" or absf(game.flight_target.x)>4.2 or absf(game.flight_target.z)>8.4) and absf(game.flight_target.x)<7 and absf(game.flight_target.z)<11.5

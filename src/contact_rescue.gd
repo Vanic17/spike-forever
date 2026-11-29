@@ -1,7 +1,7 @@
 extends RefCounted
 ## A last reachable second touch uses one source clock, never an invisible hit.
 const Access=preload("res://src/setter_access.gd")
-const VARIANTS=["dive_short","dive_v26_01","dive_v26_02","dive_v26_04","dive_v26_06"]
+const VARIANTS=["dive_slide77","dive_slide_right77","dive_platform80","dive_short","dive_v26_01","dive_v26_02","dive_v26_04","dive_v26_06"]
 
 static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
 	var adapter=game.get("legend_match")
@@ -16,7 +16,13 @@ static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
 	var samples: Array[Vector3]=[]
 	for other in range(int(index/6)*6,int(index/6)*6+6):
 		if other!=index: samples.append_array(game.compute_footprint_points(other))
-	for variant in VARIANTS:
+	var pursuit: bool = preload("res://src/defense_read107.gd").chase(game,index)
+	var variants: Array = VARIANTS
+	if pursuit:
+		var lateral: Vector3 = player.global_basis.inverse() * (game.flight_target-player.position)
+		var side_save := "dive_libero_side" if lateral.x > 0 else "dive_libero_side_right"
+		variants = [side_save, "dive_libero_slide", "dive_libero_sprint"] + VARIANTS if absf(lateral.x) > .85 else ["dive_libero_sprint"] + VARIANTS
+	for variant in variants:
 		if not player.source_clips.has(variant): continue
 		var clip=player.source_clips[variant]
 		var offset: Vector3=clip.contact_offset
@@ -36,6 +42,8 @@ static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
 		if not path.free or path.peak>7.2: continue
 		var peak: float=path.peak
 		var cost: float=gap+turn*.25+maxf(0,peak-4.8)*.15
+		if pursuit and variant.begins_with("dive_libero_"): cost -= .35
+		if variant == "dive_libero_slide" and game.ball_pos.y > 1.35: cost += .60
 		if cost>=best_cost: continue
 		best_cost=cost
 		best={"index":index,"variant":variant,"point":hit.point,"seconds":hit.seconds,"stance":stance,"yaw":yaw,"begin":begin,"cost":cost}

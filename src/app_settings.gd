@@ -115,6 +115,13 @@ func apply(values: Dictionary,video: bool=true) -> bool:
 	var viewport=get_viewport()
 	viewport.scaling_3d_scale=data.scale; viewport.msaa_3d=data.aa; viewport.use_taa=data.taa
 	viewport.scaling_3d_mode=data.scaling_mode
+	# Use temporal reconstruction for the existing AMD FSR option at high
+	# detail. The lightweight presets keep their original spatial upscaler.
+	if data.scaling_mode == Viewport.SCALING_3D_MODE_FSR and data.scale < 1.0 and data.material_detail >= 2 \
+			and RenderingServer.get_current_rendering_method() == "forward_plus" \
+			and not "--graphics-v109" in OS.get_cmdline_user_args() \
+			and not "--graphics-classic-baseline" in OS.get_cmdline_user_args():
+		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 	viewport.anisotropic_filtering_level=data.anisotropy
 	RenderingServer.directional_shadow_atlas_set_size([512,1024,4096,8192][data.shadows],true)
 	apply_scene(game)

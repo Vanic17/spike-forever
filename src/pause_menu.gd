@@ -60,11 +60,11 @@ func show_condition99() -> void:
 	if is_instance_valid(condition_dialog99):condition_dialog99.queue_free()
 	condition_dialog99=AcceptDialog.new();condition_dialog99.title=tr("CONDIZIONE GIOCATORI");condition_dialog99.exclusive=true;surface.add_child(condition_dialog99)
 	var columns:=HBoxContainer.new();columns.add_theme_constant_override("separation",24);condition_dialog99.add_child(columns)
-	for side in 2:
+	for side in [game.local_team()]:
 		var box:=VBoxContainer.new();box.size_flags_horizontal=Control.SIZE_EXPAND_FILL;columns.add_child(box)
 		var heading:=Label.new();heading.text=game.team_names[side];heading.add_theme_font_size_override("font_size",23);box.add_child(heading)
 		var grid=preload("res://src/condition_ui99.gd").list(box,game.match_management.rosters[side],game.form99,game.use_player_stats);grid.columns=1
 	condition_dialog99.confirmed.connect(func():condition_button99.grab_focus())
 	condition_dialog99.window_input.connect(func(event):
 		if event.is_action_pressed("ui_cancel"):condition_dialog99.hide();condition_button99.grab_focus();get_viewport().set_input_as_handled())
-	condition_dialog99.popup_centered(Vector2i(1120,600));condition_dialog99.get_ok_button().grab_focus()
+	condition_dialog99.popup_centered(Vector2i(620,600));condition_dialog99.get_ok_button().grab_focus()

@@ -65,10 +65,16 @@ func apply():
 			cloth_material=ShaderMaterial.new()
 		cloth_material.shader=load("res://src/athlete_fabric87.gdshader")
 		if cloth_source is StandardMaterial3D:
-			cloth_material.set_shader_parameter("fabric",cloth_source.albedo_texture)
+			var diffuse: Texture2D=cloth_source.albedo_texture
+			if diffuse==null:
+				var solid:=Image.create(4,4,false,Image.FORMAT_RGBA8)
+				solid.fill(cloth_source.albedo_color)
+				diffuse=ImageTexture.create_from_image(solid)
+			cloth_material.set_shader_parameter("fabric",diffuse)
 			cloth_material.set_shader_parameter("fabric_normal",cloth_source.normal_texture)
 			var blank:=Image.create(1,1,false,Image.FORMAT_RGBA8);blank.fill(Color(0,0,0,0))
 			cloth_material.set_shader_parameter("identity",ImageTexture.create_from_image(blank))
+		preload("res://src/visual_materials85.gd").fabric(cloth_material)
 	actor.cloth_material=cloth_material;actor.body_parts.cloth.material_override=cloth_material
 func restore():
 	for part in original:actor.body_parts[part].mesh=original[part]

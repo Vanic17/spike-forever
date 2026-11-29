@@ -6,8 +6,8 @@ const PSK = preload("res://src/psk.gd")
 const Converter = preload("res://src/psa_animation_library.gd")
 const Dive = preload("res://src/dive_motion41.gd")
 const Attack = preload("res://src/attack_motion41.gd")
-const NAMES := ["dive_authored41", "attack_adaptive41", "dump_push54", "receive_front75", "receive_left75", "receive_right75", "dive_hand75", "receive_low76", "receive_low_right76", "receive_slide77", "receive_slide_right77", "dive_slide77", "dive_slide_right77", "defense_miss77", "defense_miss_right77", "attack_reference78", "attack_reference_right78", "attack_middle79", "receive_platform80", "receive_braced80", "receive_knee80", "receive_knee_right80", "dive_platform80", "dive_roll80", "dive_roll_right80", "dive_pancake80", "attack_middle_style80", "attack_middle_style_right80", "set_disguise81", "attack_wrist94", "attack_shorttip96", "attack_cut96", "set_first96", "dump_back96", "dump_down96", "dump_forward96"]
-const AUTHORS := [Dive, Attack, preload("res://src/dump_motion54.gd"),preload("res://src/defense_front75.gd"),preload("res://src/defense_left75.gd"),preload("res://src/defense_right75.gd"),preload("res://src/defense_hand75.gd"),preload("res://src/defense_low76.gd"),preload("res://src/defense_low_right76.gd"),preload("res://src/defense_slide77.gd"),preload("res://src/defense_slide_right77.gd"),preload("res://src/defense_dive77.gd"),preload("res://src/defense_dive_right77.gd"),preload("res://src/defense_miss77.gd"),preload("res://src/defense_miss_right77.gd"),preload("res://src/attack_reference78.gd"),preload("res://src/attack_reference_right78.gd"),preload("res://src/attack_middle79.gd"),preload("res://src/defense_platform80.gd"),preload("res://src/defense_braced80.gd"),preload("res://src/defense_knee80.gd"),preload("res://src/defense_knee_right80.gd"),preload("res://src/defense_dive_platform80.gd"),preload("res://src/defense_roll80.gd"),preload("res://src/defense_roll_right80.gd"),preload("res://src/defense_pancake80.gd"),preload("res://src/attack_middle_style80.gd"),preload("res://src/attack_middle_style_right80.gd"),preload("res://src/set_disguise_motion81.gd"),preload("res://src/tip_motion94.gd"), preload("res://src/tip_short96.gd"), preload("res://src/attack_cut96.gd"), preload("res://src/set_first96.gd"), preload("res://src/dump_back96.gd"), preload("res://src/dump_down96.gd"), preload("res://src/dump_forward96.gd")]
+const NAMES := ["dive_authored41", "attack_adaptive41", "dump_push54", "receive_front75", "receive_left75", "receive_right75", "dive_hand75", "receive_low76", "receive_low_right76", "receive_slide77", "receive_slide_right77", "dive_slide77", "dive_slide_right77", "defense_miss77", "defense_miss_right77", "attack_reference78", "attack_reference_right78", "attack_middle79", "receive_platform80", "receive_braced80", "receive_knee80", "receive_knee_right80", "dive_platform80", "dive_roll80", "dive_roll_right80", "dive_pancake80", "attack_middle_style80", "attack_middle_style_right80", "set_disguise81", "attack_wrist94", "attack_shorttip96", "attack_cut96", "set_first96", "dump_back96", "dump_down96", "dump_forward96", "dive_libero_sprint", "dive_libero_side", "dive_libero_side_right", "dive_libero_slide", "dive_libero_floor", "block_press112", "block_left112", "block_right112"]
+const AUTHORS := [Dive, Attack, preload("res://src/dump_motion54.gd"),preload("res://src/defense_front75.gd"),preload("res://src/defense_left75.gd"),preload("res://src/defense_right75.gd"),preload("res://src/defense_hand75.gd"),preload("res://src/defense_low76.gd"),preload("res://src/defense_low_right76.gd"),preload("res://src/defense_slide77.gd"),preload("res://src/defense_slide_right77.gd"),preload("res://src/defense_dive77.gd"),preload("res://src/defense_dive_right77.gd"),preload("res://src/defense_miss77.gd"),preload("res://src/defense_miss_right77.gd"),preload("res://src/attack_reference78.gd"),preload("res://src/attack_reference_right78.gd"),preload("res://src/attack_middle79.gd"),preload("res://src/defense_platform80.gd"),preload("res://src/defense_braced80.gd"),preload("res://src/defense_knee80.gd"),preload("res://src/defense_knee_right80.gd"),preload("res://src/defense_dive_platform80.gd"),preload("res://src/defense_roll80.gd"),preload("res://src/defense_roll_right80.gd"),preload("res://src/defense_pancake80.gd"),preload("res://src/attack_middle_style80.gd"),preload("res://src/attack_middle_style_right80.gd"),preload("res://src/set_disguise_motion81.gd"),preload("res://src/tip_motion94.gd"), preload("res://src/tip_short96.gd"), preload("res://src/attack_cut96.gd"), preload("res://src/set_first96.gd"), preload("res://src/dump_back96.gd"), preload("res://src/dump_down96.gd"), preload("res://src/dump_forward96.gd"), preload("res://src/libero_sprint_dive.gd"), preload("res://src/libero_side_save.gd"), preload("res://src/libero_side_save_right.gd"), preload("res://src/libero_low_slide.gd"), preload("res://src/libero_floor_save.gd"), preload("res://src/block_press112.gd"), preload("res://src/block_left112.gd"), preload("res://src/block_right112.gd")]
 const APPROACH_NAME := "approach105"
 const LIBRARY_PATH := "res://assets/active/native_motion107.res"
 const FORMAT := 15
@@ -42,7 +42,7 @@ static func author_clip(base, author, label: String):
 	var clip = PSA.new()
 	for property in ["names","parents","frames","fps","duration","contact_time","ground_y","contact_offset","jump_boost","travel_speed","body_center","recovery_end","takeoff_time","toss_release_time"]:
 		clip.set(property, base.get(property))
-	if label=="dive_pancake80":clip.contact_time=minf(base.duration-.70,base.contact_time+.72)
+	if label in ["dive_pancake80","dive_libero_floor"]:clip.contact_time=minf(base.duration-.70,base.contact_time+.72)
 	clip.source = "authored41/" + label + " from " + base.source
 	clip.positions.resize(base.positions.size())
 	clip.rotations.resize(base.rotations.size())
@@ -51,7 +51,7 @@ static func author_clip(base, author, label: String):
 		var time: float = float(frame) / clip.fps
 		var mapped: float = author.source_time(time, clip.contact_time, clip.duration)
 		var pose: Array[Transform3D] = normalized(base, mapped)
-		if label in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77"] and time>clip.contact_time+.14:
+		if label in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_libero_slide"] and time>clip.contact_time+.14:
 			pose=preload("res://src/defense_dive77.gd").recovery_pose(pose,normalized(base,clip.contact_time+.14),normalized(base,clip.duration-.025),clip.names,clip.parents,time,clip.contact_time,clip.duration)
 		pose = author.shape(pose, clip.names, clip.parents, time, clip.contact_time, clip.duration)
 		# Restore source coordinates before storing local ActorX channels. The
@@ -89,11 +89,11 @@ static func author_clip(base, author, label: String):
 	if label in ["receive_platform80","receive_braced80","receive_knee80","receive_knee_right80"]:
 		var contact_pose:=normalized(clip,clip.contact_time)
 		clip.contact_offset=(contact_pose[clip.names.find("LeftHand")].origin+contact_pose[clip.names.find("RightHand")].origin)*.5+Vector3(0,.07,0)
-	if label in ["dive_platform80","dive_pancake80"]:
+	if label in ["dive_platform80","dive_pancake80","dive_libero_sprint","dive_libero_floor"]:
 		var contact_pose:=normalized(clip,clip.contact_time)
-		clip.contact_offset=contact_pose[clip.names.find("RightHand")].origin+Vector3(0,.105 if label=="dive_pancake80" else 0,.085)
-	if label in ["dive_roll80","dive_roll_right80"]:clip.recovery_end=minf(base.duration,clip.contact_time+1.47)
-	if label in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77"]:
+		clip.contact_offset=contact_pose[clip.names.find("RightHand")].origin+Vector3(0,.105 if label in ["dive_pancake80","dive_libero_floor"] else 0,.085)
+	if label in ["dive_roll80","dive_roll_right80","dive_libero_side","dive_libero_side_right"]:clip.recovery_end=minf(base.duration,clip.contact_time+1.47)
+	if label in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_libero_slide"]:
 		clip.recovery_end=minf(base.recovery_end,clip.contact_time+1.10)
 	return clip
 

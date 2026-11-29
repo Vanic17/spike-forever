@@ -13,4 +13,7 @@ static func shank(game) -> void:
 	game.last_touch=game.possession
 	game.log_rally_event("failed_platform106",{"defender":game.receiver,"short":short,"target":target,"seconds":seconds})
 	game.finish_contact_attempt(game.receiver)
+	if game.winner_team < 0 and game.touches[game.possession] == 1:
+		game.resume_deflection("shank", game.receiver)
+		return
 	game.phase="LOOSE";game.flight_left=100;game.marker.visible=false

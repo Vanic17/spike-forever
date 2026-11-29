@@ -294,6 +294,7 @@ render_mode cull_disabled;
 uniform sampler2D diffuse_map : source_color, filter_linear_mipmap_anisotropic;
 uniform float clothing=0.0;
 uniform float excitement=0.0;
+uniform float crowd_detail=0.0;
 varying vec4 person;
 void vertex(){
 	person=INSTANCE_CUSTOM;
@@ -305,6 +306,10 @@ void vertex(){
 	float hands=smoothstep(0.28,0.55,abs(VERTEX.x))*smoothstep(0.5,1.0,VERTEX.y);
 	VERTEX.x+=sin(TIME*(3.1+person.y)+phase)*hands*(0.012+excitement*0.025);
 	VERTEX.y+=max(0.0,sin(TIME*(3.0+person.y)+phase))*upper*excitement*0.055;
+	float gesture = step(.31, person.y) * crowd_detail;
+	float section = sin(TIME*2.7 + float(INSTANCE_ID)*.014 + phase*.6);
+	VERTEX.y += hands * gesture * excitement * max(0.0,section) * .115;
+	VERTEX.z += hands * gesture * sin(TIME*(3.0+person.x)+phase) * (.011+excitement*.082);
 }
 void fragment(){
 	vec3 tex=texture(diffuse_map,UV).rgb;

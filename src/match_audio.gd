@@ -61,6 +61,10 @@ func _ready() -> void:
 	banks["tip"]=banks["set"]
 	_load_manifest(ARENA_MANIFEST, "res://assets/audio/arena/")
 	_load_manifest(LONG_MANIFEST, "res://assets/audio/arena39/")
+	arena_banks["terrace"] = []
+	for i in 3:
+		var chant := AudioStreamOggVorbis.load_from_file("res://assets/audio/arena39/terrace_0%d.ogg"%i)
+		if chant: arena_banks.terrace.append(chant)
 	# Exact replacement supplied by the user; never shuffle older whistles in.
 	var official_path:="res://assets/audio/referee62.ogg"
 	if FileAccess.file_exists(official_path):
@@ -297,6 +301,8 @@ func _motif_playing() -> bool:
 func _start_rhythm() -> void:
 	var choices := ["applause", "drums", "rhythm"]
 	var group: String = "rhythm_long" if arena_banks.has("rhythm_long") and random.randf() < 0.82 else choices[random.randi_range(0, choices.size() - 1)]
+	if not arena_banks.get("terrace", []).is_empty() and random.randf() < .32:
+		group = "terrace"
 	var player := rhythm_players[_rhythm_index]
 	_rhythm_index = 1 - _rhythm_index
 	var base := random.randf_range(-10.5, -6.0)

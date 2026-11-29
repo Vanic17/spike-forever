@@ -8,7 +8,8 @@ static func candidates(game,index: int) -> Array:
 		var stance: Vector3=p.stance_for_contact("receive",ordinary.point)
 		if p.position.distance_to(stance)<=ordinary.seconds*game.Reference.run_speed()+.50:return []
 	var choices: Array=[]
-	for variant in ["dive_pancake80","dive_roll80","dive_roll_right80"]:
+	var floor_variant := "dive_libero_floor" if preload("res://src/defense_read107.gd").chase(game,index) else "dive_pancake80"
+	for variant in [floor_variant,"dive_roll80","dive_roll_right80"]:
 		if not p.source_clips.has(variant):continue
 		var clip=p.source_clips[variant]
 		var hit:=Flight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,clip.contact_offset.y,game.flight_gravity)
@@ -16,7 +17,7 @@ static func candidates(game,index: int) -> Array:
 		var local: Vector3=p.global_basis.inverse()*(hit.point-p.position)
 		var distance:=Vector2(local.x,local.z).length()
 		if distance<1.15 or distance>2.8:continue
-		if variant=="dive_pancake80":
+		if variant==floor_variant:
 			if game.ball_pos.y>.85 or local.z<.75 or absf(local.x)>.65 or hit.seconds<.16:continue
 		elif absf(local.x)<.85 or local.z<-.35 or (variant=="dive_roll80")!=(local.x>0):continue
 		choices.append(variant)
@@ -43,4 +44,4 @@ static func plan(game,index: int) -> Dictionary:
 	return {}
 static func pancake_active(game) -> bool:
 	var index: int=game.receiver if game.phase in ["RECEIVE","CPU_RECEIVE"] else (game.setter if game.phase in ["SET","CPU_SET"] else -1)
-	return index>=0 and game.dive_motions.has(index) and game.players[index].variant_names.get("dive","")=="dive_pancake80"
+	return index>=0 and game.dive_motions.has(index) and game.players[index].variant_names.get("dive","")in ["dive_pancake80","dive_libero_floor"]

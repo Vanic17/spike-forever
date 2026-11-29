@@ -6,6 +6,7 @@ uniform vec4 hit2=vec4(0.0,2.0,0.0,10.0);
 uniform vec4 hit3=vec4(0.0,2.0,0.0,10.0);
 uniform float visual_detail=2.0;
 uniform bool geometry_cords=false;
+uniform bool textile_finish=false;
 float deformation(vec2 p,vec4 hit){
  float d=length((p-hit.xy)*vec2(.8,1.4));
  return hit.z*(1.0-exp(-hit.w*60.0))*exp(-hit.w*4.2)*exp(-d*d*2.0)*sin(hit.w*19.0-d*2.2+.8);
@@ -28,4 +29,13 @@ void fragment(){
  ALPHA=max(geometry_cords ? 0.0 : max(cord.x,cord.y),band);ALPHA_SCISSOR_THRESHOLD=.35;
  NORMAL_MAP=vec3(.5+sin(grid.x*6.283185)*.12*(1.0-band),.5+sin(grid.y*6.283185)*.12*(1.0-band),1.0);
  NORMAL_MAP_DEPTH=.45*step(.5,visual_detail);ROUGHNESS=mix(.76,.88,band);SPECULAR=.19;
+ if(textile_finish){
+  float edge=min(UV.y,1.0-UV.y);
+  float seam=max(exp(-pow((edge-.011)*620.0,2.0)),exp(-pow((UV.y-.060)*640.0,2.0)));
+  float stitch=0.5+0.5*cos(UV.x*5400.0);
+  float stitch_fade=1.0-smoothstep(.6,1.8,length(fwidth(UV.x*860.0)));
+  float cotton=1.0+fine*weave*.05-seam*.10*mix(.64,stitch,stitch_fade);
+  ALBEDO=mix(vec3(.032,.036,.041),vec3(.78,.79,.77)*cotton,band);
+  ROUGHNESS=mix(.70,.85,band);SPECULAR=.22;
+ }
 }

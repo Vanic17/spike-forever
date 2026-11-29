@@ -394,9 +394,9 @@ static func attacking(direction: int, quality: float, serial: int) -> String:
 	return "attack_v26_02" if direction==0 else "attack_v26_03"
 
 static func blocking(local_velocity: Vector3, index: int, serial: int) -> String:
-	if local_velocity.x>0.8: return "block_v26_01"
-	if local_velocity.x < -0.8: return "block_v26_02"
-	return pick(["block","block_v26_03","block_v26_05","block_v26_06","block_v26_07"],index+serial)
+	if local_velocity.x>0.8: return "block_left112" if posmod(index+serial,2)==0 else "block_v26_01"
+	if local_velocity.x < -0.8: return "block_right112" if posmod(index+serial,2)==0 else "block_v26_02"
+	return pick(["block","block_press112","block_v26_03","block_v26_05","block_v26_06","block_v26_07"],index+serial)
 
 static func diving(local: Vector3, incoming: String, serial: int) -> String:
 	if posmod(serial,4)==0: return "dive_short" if incoming in ["soft","tip","net"] else "dive"

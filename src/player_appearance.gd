@@ -9,6 +9,7 @@ const SKIN={"rosa":Color.WHITE,"chiara":Color.WHITE,"olivastra":Color("dfcbb4"),
 static var meshes: Dictionary={}
 static var descriptions: Dictionary={}
 static var materials: Dictionary={}
+static var athlete_finish110 := not "--graphics-v109" in OS.get_cmdline_user_args()
 static func model(name: String, bones: Array[String]):
 	if not meshes.has(name):
 		var p=PSK.new()
@@ -22,8 +23,18 @@ static func material(key: String, color: Color) -> StandardMaterial3D:
 	var data: Dictionary=descriptions.get(key,{})
 	var m:=Assets.material(data.get("Diffuse",""),"",color,.88)
 	m.cull_mode=BaseMaterial3D.CULL_DISABLED
-	m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold=.32
-	preload("res://src/visual_materials85.gd").hair(m)
+	var beard := key.contains("Beard")
+	# Facial cards need a cleaner cut than the denser scalp shells.  This
+	# removes the rectangular beard fringe while retaining moustache hairs.
+	if beard and athlete_finish110:
+		# A depth-writing transparency pass preserves ordering against the face
+		# while retaining the authored sub-pixel whisker coverage.  Alpha scissor
+		# made the beard silhouette visibly stair-stepped in close broadcast shots.
+		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	else:
+		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold=.39 if beard else .27
+	preload("res://src/visual_materials85.gd").hair(m,beard)
 	materials[cache_key]=m; return m
 static func apply(avatar, appearance: Dictionary) -> void:
 	var tone: Color=SKIN.get(appearance.get("skin_tone"),Color.WHITE)
@@ -44,6 +55,7 @@ static func apply(avatar, appearance: Dictionary) -> void:
 	var beard_style: String=str(appearance.get("beard","nessuna"))
 	if beard==null and BEARDS.has(beard_style):
 		beard=MeshInstance3D.new(); avatar.visual_root.add_child(beard)
+		beard.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		beard.skin=avatar.skeleton.create_skin_from_rest_transforms(); beard.skeleton=beard.get_path_to(avatar.skeleton)
 		beard.extra_cull_margin=3; avatar.body_parts.beard=beard
 	if beard!=null:
