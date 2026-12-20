@@ -26,7 +26,9 @@ static func apply(actor) -> void:
 	var primary:=Color(kit.get("primary_hex_approx","#17458a"))
 	var sock_color:=Color("eceee9") if seed%3!=0 else Color("20252b")
 	var pad_color: Color=Color("20252b") if seed%4<2 else (Color("e6e8e4") if primary.get_luminance()>.45 else primary.lightened(.09))
-	var key: String=identity+":"+str(actor.libero_active)+":"+str(protected)+":"+primary.to_html()
+	var adapter=actor.get_meta("visual_quality89") if actor.has_meta("visual_quality89") else null
+	var fitted:bool=adapter!=null and "portrait" in adapter and adapter.portrait.active
+	var key: String=str(fitted)+":"+identity+":"+str(actor.libero_active)+":"+str(protected)+":"+primary.to_html()
 	if actor.get_meta("wear90_key","")!=key:
 		var nodes: Array=actor.get_meta("wear90_nodes",[])
 		for node in nodes:node.get_parent().remove_child(node);node.queue_free()
@@ -36,11 +38,19 @@ static func apply(actor) -> void:
 			if protected:
 				var long_sleeve: bool=seed%5==0 or (seed%5==1 and side=="Left") or (seed%5==2 and side=="Right")
 				pieces.append([side+("_sleeve" if long_sleeve else "_pad"),pad_color])
-		var outfit_key: String=str(pieces)
-		if not outfits.has(outfit_key):outfits[outfit_key]=combine(pieces)
+		var outfit_key: String=str(fitted)+str(pieces)
+		if not outfits.has(outfit_key):outfits[outfit_key]=fitted_shells(pieces) if fitted else combine(pieces)
 		var node=MeshInstance3D.new();node.name="Legwear90";node.mesh=outfits[outfit_key]
 		actor.visual_root.add_child(node);node.skin=actor.body_parts.body.skin;node.skeleton=node.get_path_to(actor.skeleton)
-		node.material_override=fabric(Color.WHITE);node.layers=actor.body_parts.head.layers;node.extra_cull_margin=3
+		if fitted:
+			if not materials.has("knit112"):
+				var knit:=ShaderMaterial.new()
+				knit.shader=load("res://src/athlete_legwear112.gdshader")
+				materials["knit112"]=knit
+			node.material_override=materials["knit112"]
+		else:
+			node.material_override=fabric(Color.WHITE)
+		node.layers=actor.body_parts.head.layers;node.extra_cull_margin=3
 		nodes.append(node);actor.set_meta("wear90_pieces",pieces.map(func(piece):return piece[0]))
 		actor.set_meta("wear90_nodes",nodes);actor.set_meta("wear90_key",key)
 	for node in actor.get_meta("wear90_nodes",[]):node.layers=actor.body_parts.head.layers
@@ -66,6 +76,37 @@ static func apply(actor) -> void:
 		materials[material_key]=m
 	shoes.material_override=materials[material_key]
 	actor.set_meta("shoe_model90",seed%4)
+# Join the already indexed shells without expanding every triangle, copying
+# the tangent frames once. No skeleton or mesh work during frame updates.
+static func fitted_shells(pieces:Array)->ArrayMesh:
+	var a:=[]
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX]=PackedVector3Array()
+	a[Mesh.ARRAY_NORMAL]=PackedVector3Array()
+	a[Mesh.ARRAY_TANGENT]=PackedFloat32Array()
+	a[Mesh.ARRAY_TEX_UV]=PackedVector2Array()
+	a[Mesh.ARRAY_TEX_UV2]=PackedVector2Array()
+	a[Mesh.ARRAY_COLOR]=PackedColorArray()
+	a[Mesh.ARRAY_BONES]=PackedInt32Array()
+	a[Mesh.ARRAY_WEIGHTS]=PackedFloat32Array()
+	a[Mesh.ARRAY_INDEX]=PackedInt32Array()
+	for piece in pieces:
+		var path:String="res://assets/art/players112/"+piece[0]+".res"
+		if not meshes.has(path):meshes[path]=load(path)
+		var src:Array=meshes[path].surface_get_arrays(0)
+		var start:int=a[Mesh.ARRAY_VERTEX].size()
+		for idx in src[Mesh.ARRAY_INDEX]:
+			a[Mesh.ARRAY_INDEX].append(start+idx)
+		for slot in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2,Mesh.ARRAY_BONES,Mesh.ARRAY_WEIGHTS]:
+			a[slot].append_array(src[slot])
+		var colours:=PackedColorArray()
+		colours.resize(src[Mesh.ARRAY_VERTEX].size())
+		colours.fill(piece[1].srgb_to_linear())
+		a[Mesh.ARRAY_COLOR].append_array(colours)
+	var result:=ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return result
+
 static func combine(pieces: Array) -> Mesh:
 	# One draw per athlete for both socks and both pads, rather than four
 	# separately skinned render instances. Preserve all source skin weights.

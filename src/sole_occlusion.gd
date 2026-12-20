@@ -3,6 +3,7 @@ extends MultiMeshInstance3D
 ## player, skeleton, motion clock and physics transforms untouched.
 const FLOOR_Y := .036
 var game
+var bodies: Array[Dictionary] = []
 var bindings: Array[Dictionary] = []
 
 func setup(match_game) -> void:
@@ -11,7 +12,7 @@ func setup(match_game) -> void:
 	process_priority = 90
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
-	material.shader = preload("res://src/sole_occlusion.gdshader")
+	material.shader = load("res://src/sole_occlusion.gdshader")
 	material_override = material
 	var ellipse := PlaneMesh.new()
 	ellipse.size = Vector2.ONE
@@ -22,11 +23,14 @@ func setup(match_game) -> void:
 	for actor in game.players:
 		if actor.skeleton == null:
 			continue
+		var hips: int = actor.skeleton.find_bone("Hips")
+		if hips >= 0:
+			bodies.append({"actor":actor, "bone":hips})
 		for side in ["Left", "Right"]:
 			var bone: int = actor.skeleton.find_bone(side + "Foot")
 			if bone >= 0:
 				bindings.append({"actor":actor, "bone":bone})
-	instances.instance_count = bindings.size()
+	instances.instance_count = bindings.size() + bodies.size()
 	instances.custom_aabb = AABB(Vector3(-10, 0, -15), Vector3(20, .07, 30))
 	multimesh = instances
 	visible = false
@@ -46,7 +50,7 @@ func _process(_dt: float) -> void:
 		var foot := rig.global_transform * rig.get_bone_global_pose(bindings[i].bone)
 		var ground := Vector3(foot.origin.x, FLOOR_Y, foot.origin.z)
 		var elevation := maxf(0, foot.origin.y - .15)
-		var alpha := .30 * (1.0 - smoothstep(.025, .34, elevation))
+		var alpha := .43 * (1.0 - smoothstep(.025, .34, elevation))
 		if absf(ground.x) > 9.17 or absf(ground.z) > 14.38:
 			alpha = 0.0
 		var depth := .31 + minf(.12, elevation * .36)
@@ -54,3 +58,15 @@ func _process(_dt: float) -> void:
 		basis = basis.scaled_local(Vector3(.22 + elevation * .16, 1, depth))
 		multimesh.set_instance_transform(i, Transform3D(basis, ground))
 		multimesh.set_instance_custom_data(i, Color(alpha, 0, 0, 0))
+	# Broad diffuse occlusion follows the displayed pelvis during lunges and jumps.
+	for i in bodies.size():
+		var actor = bodies[i].actor
+		var rig: Skeleton3D = actor.skeleton
+		var hips: int = bodies[i].bone
+		if hips < 0: continue
+		var pelvis := rig.global_transform * rig.get_bone_global_pose(hips)
+		var center := Vector3(pelvis.origin.x,FLOOR_Y,pelvis.origin.z)
+		var amount := .19*(1.0-smoothstep(.8,1.85,pelvis.origin.y))
+		var slot := bindings.size()+i
+		multimesh.set_instance_transform(slot,Transform3D(Basis.from_scale(Vector3(1.48,1,1.28)),center))
+		multimesh.set_instance_custom_data(slot,Color(amount,0,0,0))

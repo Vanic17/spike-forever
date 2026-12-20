@@ -1,6 +1,7 @@
 extends "res://src/athlete_next88.gd"
 const Surfaces = preload("res://src/athlete_surfaces109.gd")
 static var athlete_fit110 := not "--graphics-v109" in OS.get_cmdline_user_args()
+var portrait:=preload("res://src/portrait111.gd").new()
 var detail:=2
 var full: Dictionary={}
 var saved_original: Dictionary={}
@@ -15,6 +16,13 @@ func attach(player):
 func apply():
 	super.apply()
 	if not actor.has_meta("visual_quality89"):return
+	if detail>=2 and portrait.preview_enabled:
+		nails.show()
+		if seam_node!=null:seam_node.hide()
+		portrait.apply(actor,detail)
+		preload("res://src/player_wear90.gd").apply(actor)
+		return
+	portrait.restore(actor)
 	# The original appearance helper selects its own head atlas before this
 	# callback. Keep its skin tint, but restore the scan's different UV atlas
 	# whenever a roster, preset or edited identity is applied.
@@ -52,13 +60,13 @@ func restore_face95(appearance: Dictionary):
 	var style: String=str(appearance.get("hair_style",appearance.get("hair_length","corti")))
 	neutral_head95.albedo_color=source.SKIN.get(appearance.get("skin_tone"),Color.WHITE)
 	neutral_head95.albedo_texture=Assets.texture("T_Char_Head_M_Coach02_Base.png" if style=="pelato" else "T_Char_Head_Caucasian_M_02_Base.png")
-	actor.body_parts.head.mesh=load("res://assets/art/visual86/prototype_head.res") if detail>=2 else saved_original.head
+	actor.body_parts.head.mesh=Surfaces.source_mesh("res://assets/art/visual86/prototype_head.res") if detail>=2 else saved_original.head
 	if detail>=2:
 		var person: Dictionary=actor.libero_identity if actor.libero_active else actor.roster_identity
 		var identity := str(person.get("database_id",person.get("id", "athlete-%s-%s" % [actor.team, actor.number])))
 		var head := Surfaces.face(actor.body_parts.head.mesh, identity)
 		actor.body_parts.head.mesh = Surfaces.fit_under_collar(head, actor.body_parts.cloth.mesh)
-		actor.body_parts.body.mesh = Surfaces.fit_under_collar(actor.body_parts.body.mesh, actor.body_parts.cloth.mesh)
+		actor.body_parts.body.mesh = Surfaces.fit_under_collar(Surfaces.athletic_body(meshes.body, actor.model_bank.body), actor.body_parts.cloth.mesh)
 	actor.body_parts.head.material_override=neutral_head95
 	actor.body_parts.eyes.mesh=saved_original.eyes;actor.body_parts.eyes.material_override=neutral_eyes95
 	if Surfaces.enabled:
@@ -87,7 +95,7 @@ func quality(level: int):
 	if full.is_empty():return
 	for part in ["head","eyes","hair","beard"]:meshes[part]=full[part] if level>=3 else load("res://assets/art/quality89/"+part+str(level)+".res")
 	meshes.body=full.body if level>=2 else saved_original.body
-	var cloth: Mesh=saved_original.cloth if level==0 else (load("res://assets/art/athlete87/cloth.res") if level<3 else full.cloth)
+	var cloth: Mesh=saved_original.cloth if level==0 else (Surfaces.source_mesh("res://assets/art/athlete87/cloth.res") if level<3 else full.cloth)
 	meshes.cloth=preload("res://src/club_kits.gd").mesh_with_print_uv(cloth)
 	if level>=2:
 		meshes.cloth=Surfaces.jersey(meshes.cloth)

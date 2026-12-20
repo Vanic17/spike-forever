@@ -2,7 +2,7 @@ extends RefCounted
 ## Shared immutable 2K fabric + a small, cached identity print per player.
 ## Only UV2 is added; vertex positions, weights, bones and native UVs are preserved.
 const Assets = preload("res://src/source_assets.gd")
-const FABRIC_SHADER = preload("res://src/club_kit.gdshader")
+const FABRIC_SHADER_PATH = "res://src/club_kit.gdshader"
 static var catalog: Dictionary = {}
 static var fabrics: Dictionary = {}
 static var print_meshes: Dictionary = {}
@@ -102,7 +102,7 @@ static func material(owner: Node, person: Dictionary, kit: Dictionary) -> Shader
 		if image == null: return null
 		fabrics[texture_path] = preload("res://src/texture_quality.gd").create(image,texture_path)
 	var result := ShaderMaterial.new()
-	result.shader = FABRIC_SHADER
+	result.shader = load(FABRIC_SHADER_PATH)
 	result.set_shader_parameter("fabric",fabrics[texture_path])
 	result.set_shader_parameter("fabric_normal",Assets.texture("T_Char_Cloth_MyTeam_Normal.png"))
 	result.set_shader_parameter("identity",identity_print(owner,person))

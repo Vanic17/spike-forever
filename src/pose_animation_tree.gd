@@ -111,9 +111,9 @@ func sample(name: String, time: float, loop: bool) -> Array[Transform3D]:
 	sample_cache[key] = result.duplicate()
 	return result
 
-func mix(a: Array[Transform3D], b: Array[Transform3D], weight: float, lower_only: bool = false, upper_only: bool = false) -> Array[Transform3D]:
-	if weight <= 0: return a
-	if weight >= 1 and not lower_only and not upper_only: return b
+func mix(a: Array[Transform3D], b: Array[Transform3D], weight: float, lower_only: bool = false, upper_only: bool = false, torso_weight: float = -1.0) -> Array[Transform3D]:
+	if weight <= 0 and torso_weight <= 0: return a
+	if weight >= 1 and torso_weight < 0 and not lower_only and not upper_only: return b
 	var result: Array[Transform3D] = []
 	for bone in names.size():
 		var local_a := a[bone]
@@ -121,10 +121,12 @@ func mix(a: Array[Transform3D], b: Array[Transform3D], weight: float, lower_only
 		var parent := parents[bone]
 		if parent >= 0 and parent < bone:
 			local_a = a[parent].affine_inverse() * local_a
-			local_b = b[parent].affine_inverse() * local_b
+
 		var enabled := (not lower_only or lower_mask[bone] != 0) and (not upper_only or upper_mask[bone] != 0)
 		var local := local_a
 		if enabled:
-			local = Transform3D(Basis(local_a.basis.get_rotation_quaternion().slerp(local_b.basis.get_rotation_quaternion(), weight)), local_a.origin.lerp(local_b.origin, weight))
+			if parent >= 0 and parent < bone: local_b = b[parent].affine_inverse() * local_b
+			var amount := torso_weight if torso_weight >= 0.0 and upper_mask[bone] != 0 else weight
+			local = Transform3D(Basis(local_a.basis.get_rotation_quaternion().slerp(local_b.basis.get_rotation_quaternion(), amount)), local_a.origin.lerp(local_b.origin, amount))
 		result.append(result[parent] * local if parent >= 0 and parent < bone else local)
 	return result

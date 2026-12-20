@@ -25,6 +25,9 @@ func run():
 	for child in game.get_children():
 		if child.get_script()==load("res://src/start_menu.gd"):child.queue_free()
 	game.started=true;game.paused=false;game.self_test=false;game.demo=false;game.match_audio.enabled=false;game.replay.enabled=false
+	if "--ultra" in OS.get_cmdline_user_args():
+		game.preferences.data.merge(game.preferences.PRESETS[3],true)
+		game.preferences.apply(game.preferences.data,false)
 	game.camera_mode=2;game.set_camera();game.rng.seed=194260
 	Engine.max_fps=cap;DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.frame_post_draw.connect(draw_sample)
@@ -61,5 +64,13 @@ func draw_sample():
 	if age<12:return
 	done=true
 	var report: Dictionary={"label":label,"renderer":RenderingServer.get_current_rendering_method(),"gpu":RenderingServer.get_video_adapter_name(),"resolution":str(root.size),"fps_cap":cap,"vsync":false,"samples":frame_ms.size(),"frame":distribution(frame_ms),"physics_tick_cpu":distribution(physics_ms),"moving_ball_frames":moving_frames,"repeated_moving_ball_frames":repeats,"fraction_min":fractions.min(),"fraction_max":fractions.max(),"contacts":game.test_contacts,"quality":"existing graphics settings; no preset/resolution reduction","limits":"One local real-rendered 12s sample, 2s warmup, repeated receive-set-pipe. Not every gameplay case or other hardware."}
+	var portraits:=0
+	for athlete in game.players:
+		var adapter=athlete.get_meta("visual_quality89",null)
+		if adapter!=null and adapter.portrait.active:portraits+=1
+	report["active_portraits"]=portraits
+	report["material_detail"]=preload("res://src/visual_materials85.gd").detail
+	report["render_scale"]=root.scaling_3d_scale
+	report["render_size"]=str(root.get_texture().get_size())
 	FileAccess.open("res://docs/fluidity84-performance-"+label+".json",FileAccess.WRITE).store_string(JSON.stringify(report,"  "))
 	print("FLUIDITY84 BENCH PASS ",JSON.stringify(report));quit()

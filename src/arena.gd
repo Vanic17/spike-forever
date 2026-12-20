@@ -307,7 +307,12 @@ void vertex(){
 	VERTEX.x+=sin(TIME*(3.1+person.y)+phase)*hands*(0.012+excitement*0.025);
 	VERTEX.y+=max(0.0,sin(TIME*(3.0+person.y)+phase))*upper*excitement*0.055;
 	float gesture = step(.31, person.y) * crowd_detail;
-	float section = sin(TIME*2.7 + float(INSTANCE_ID)*.014 + phase*.6);
+	float response = smoothstep(.02+.39*person.x,.56+.39*person.x,excitement);
+	float section = sin(TIME*(2.7+person.w*1.6) + float(INSTANCE_ID)*.014 + phase*.6);
+	float lean = (person.z-.5)*.11 + .045*section*response;
+	VERTEX.z += upper*lean*crowd_detail;
+	VERTEX.y += upper*upper*(person.x-.5)*.125*crowd_detail;
+	VERTEX.x += hands*gesture*sign(VERTEX.x)*response*.065*sin(TIME*16.0+phase);
 	VERTEX.y += hands * gesture * excitement * max(0.0,section) * .115;
 	VERTEX.z += hands * gesture * sin(TIME*(3.0+person.x)+phase) * (.011+excitement*.082);
 }

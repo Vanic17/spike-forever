@@ -12,7 +12,7 @@ static func candidates(game,index: int) -> Array:
 	for variant in [floor_variant,"dive_roll80","dive_roll_right80"]:
 		if not p.source_clips.has(variant):continue
 		var clip=p.source_clips[variant]
-		var hit:=Flight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,clip.contact_offset.y,game.flight_gravity)
+		var hit:=Flight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,clip.contact_offset.y*p.height_scale90,game.flight_gravity)
 		if hit.is_empty() or hit.seconds<.11 or hit.seconds>.40:continue
 		var local: Vector3=p.global_basis.inverse()*(hit.point-p.position)
 		var distance:=Vector2(local.x,local.z).length()
@@ -30,11 +30,11 @@ static func plan(game,index: int) -> Dictionary:
 		if other!=index:obstacles.append_array(game.compute_footprint_points(other))
 	for variant in candidates(game,index):
 		var clip=p.source_clips[variant]
-		var hit:=Flight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,clip.contact_offset.y,game.flight_gravity)
+		var hit:=Flight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,clip.contact_offset.y*p.height_scale90,game.flight_gravity)
 		var toward: Vector3=hit.point-p.position
 		var yaw: float=atan2(toward.x,toward.z)-atan2(clip.contact_offset.x,clip.contact_offset.z)
 		if absf(wrapf(yaw-p.rotation.y,-PI,PI))>minf(deg_to_rad(110),hit.seconds*7.0):continue
-		var stance: Vector3=hit.point-Basis(Vector3.UP,yaw)*clip.contact_offset;stance.y=0
+		var stance: Vector3=hit.point-Basis(Vector3.UP,yaw)*clip.contact_offset*p.height_scale90;stance.y=0
 		if stance.z*(1 if index<6 else -1)<.3 or absf(stance.x)>7 or absf(stance.z)>11.5:continue
 		if p.position.distance_to(stance)>hit.seconds*4.8+.15:continue
 		var begin: float=clip.contact_time-hit.seconds*1.15

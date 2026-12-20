@@ -33,6 +33,21 @@ func run():
 		if i>0:
 			var parent: int=p.animation_bones[p.model_bank.body.parents[i]]
 			if parent>=0:expected=p.last_pose[parent].affine_inverse()*expected
+		# Raw input must still match the authoritative hierarchy on every
+		# joint, also in a windowed run with presentation smoothing enabled.
+		# Static descendants of the skull are kept at rest and have no
+		# local input buffer. They still go through the upload check below.
+		if i in p.driven_joints:
+			var raw:Transform3D=p.local_buffer_b[i]
+			check(raw.is_equal_approx(expected),"native pose source "+str(i))
+		var continuity=p.visual_pose_continuity
+		if continuity!=null and continuity.initialized and continuity.smooth_kind.has(i):
+			expected.basis=Basis(continuity.displayed[i])
+		var motion=p.visual_body_motion
+		if motion!=null and motion.joints.has(i) and (motion.weight>.001 or absf(motion.landing)>.001):
+			var mapped:int=p.driven_parents[i]
+			var basis:Basis=p.last_pose[mapped].basis if mapped>=0 else Basis.IDENTITY
+			expected.basis=Basis(motion.rotation(expected,basis,motion.joints[i]))
 		var actual: Transform3D=p.skeleton.get_bone_pose(i)
 		check(actual.origin.distance_to(expected.origin)<.00001 and actual.basis.get_rotation_quaternion().angle_to(expected.basis.get_rotation_quaternion())<.001,"native bone upload equivalence")
 		check(actual.basis.get_scale().distance_to(Vector3.ONE)<.00001,"bone scale preserved")

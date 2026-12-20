@@ -25,7 +25,7 @@ static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
 	for variant in variants:
 		if not player.source_clips.has(variant): continue
 		var clip=player.source_clips[variant]
-		var offset: Vector3=clip.contact_offset
+		var offset: Vector3=clip.contact_offset*player.height_scale90
 		var hit: Dictionary=game.BallFlight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,offset.y,game.flight_gravity)
 		if hit.is_empty() or hit.seconds<.10 or hit.seconds>maximum: continue
 		if hit.point.z*(1 if index<6 else -1)<.15: continue
@@ -61,7 +61,7 @@ static func forecast(player, clip, stance: Vector3, yaw: float, begin: float, se
 	var total:=0.0
 	var duration:=seconds
 	var committed:=begin>=0
-	var basis:=Basis(Vector3.UP,yaw)
+	var basis:=Basis(Vector3.UP,yaw).scaled(Vector3.ONE*player.height_scale90)
 	var peak:=0.0
 	while total<seconds-.000001:
 		var dt:=minf(1.0/120.0,seconds-total)
@@ -71,7 +71,7 @@ static func forecast(player, clip, stance: Vector3, yaw: float, begin: float, se
 		if not committed and source_time<0:
 			var plant: Vector3=stance-basis*(clip.root_motion(clip.contact_time)-clip.root_motion(0))
 			var delta:=plant-position; delta.y=0
-			velocity=velocity.move_toward(delta.normalized()*minf(4.8,delta.length()*5.0),22*dt)
+			velocity=preload("res://src/defense_flow.gd").chase_velocity(velocity,delta,source_time,dt)
 			position+=velocity*dt
 		else:
 			if not committed:

@@ -12,9 +12,12 @@ var strips: Array[MultiMeshInstance3D] = []
 var stands: Array[OmniLight3D] = []
 var floor_sets: Array[StandardMaterial3D] = []
 var sole_occlusion: SoleOcclusion
+var lens := CameraAttributesPractical.new()
+var lacquer := ShaderMaterial.new()
 var portrait_fills: Array[SpotLight3D] = []
 
 func configure(graphics) -> void:
+	set_process(false)
 	name = "ArenaPresentation"
 	base = graphics
 	arena = base.arena
@@ -23,9 +26,13 @@ func configure(graphics) -> void:
 	build_fixtures()
 	build_concourse()
 	var shadow_material := ShaderMaterial.new()
-	shadow_material.shader = preload("res://src/ball_contact_shadow.gdshader")
+	shadow_material.shader = load("res://src/ball_contact_shadow.gdshader")
 	arena.shadow.material_override = shadow_material
 	if refined:
+		lacquer.shader = load("res://src/court_lacquer.gdshader")
+		lacquer.set_shader_parameter("finish",Assets.texture("maple110_normal.png"))
+		build_gallery()
+		process_priority = 99
 		refine_architecture()
 		build_end_lighting()
 		sole_occlusion = SoleOcclusion.new()
@@ -35,8 +42,8 @@ func configure(graphics) -> void:
 
 func refine_architecture() -> void:
 	var finish := ShaderMaterial.new()
-	finish.shader = preload("res://src/arena_acoustic_finish.gdshader")
-	var original := preload("res://src/stadium_shell85.gdshader")
+	finish.shader = load("res://src/arena_acoustic_finish.gdshader")
+	var original: Shader = load("res://src/stadium_shell85.gdshader")
 	for mesh in arena.descendants(arena):
 		var material: Material = mesh.material_override
 		if material is ShaderMaterial and material.shader == original:
@@ -290,6 +297,7 @@ func set_refined_lighting(values: Dictionary, env: Environment, key: Directional
 	var equipment = arena.get_node_or_null("NetEquipment")
 	if equipment != null:
 		equipment.set_visual_detail(materials)
+	broadcast_finish(values,lighting,materials,env,key)
 
 func apply_surface(material: StandardMaterial3D, surface: String, level: int, scale: Vector3) -> void:
 	material.uv1_triplanar = level > 0
@@ -308,3 +316,95 @@ func apply_surface(material: StandardMaterial3D, surface: String, level: int, sc
 	material.clearcoat_enabled = level >= 2 and wood
 	material.clearcoat = .43 if surface == "maple110" else .21
 	material.clearcoat_roughness = .23 if surface == "maple110" else .32
+
+func build_gallery() -> void:
+	var mesh: Mesh = load("res://assets/art/gallery.res")
+	var placements: Array[Transform3D] = []
+	for bay in range(-5,6):
+		placements.append(Transform3D(Basis.IDENTITY, Vector3(bay*3.2,5.82,-26.35)))
+		for side in [-1,1]:
+			placements.append(Transform3D(Basis(Vector3.UP,-side*PI*.5), Vector3(side*20.9,6.12,bay*3.2)))
+	features.append(base.instances("PressGallery",mesh,null,placements))
+	var lights: Array[Transform3D] = []
+	var rails: Array[Transform3D] = []
+	for x in [-6.5,6.5]:
+		for step in 9:
+			var at := Vector3(x,step*.52+.2,-18.04-step*.9)
+			for side in [-1,1]:
+				lights.append(base.scaled_box(at+Vector3(side*.43,0,.03),Vector3(.19,.035,.04)))
+				rails.append(base.scaled_box(at+Vector3(side*.43,-.035,0),Vector3(.28,.155,.05)))
+	features.append(batch("AisleSockets",base.material("172130",.5),rails))
+	strips.append(batch("AisleGuideLights",emitter("ffcb83",2.5),lights))
+
+func broadcast_finish(values: Dictionary, lighting: int, materials: int, env: Environment, key: DirectionalLight3D) -> void:
+	var polished := materials >= 2 and int(values.get("reflections",1)) > 0
+	for surface in floor_sets:
+		surface.next_pass = lacquer if polished else null
+		if polished:
+			surface.roughness = .51
+			surface.clearcoat = .29
+			surface.clearcoat_roughness = .35
+	arena.free_zone_material.next_pass = lacquer if polished else null
+	if polished:
+		arena.free_zone_material.roughness = .56
+	var focus_enabled := materials >= 2 and lighting >= 2 and RenderingServer.get_current_rendering_method() == "forward_plus"
+	set_process(focus_enabled)
+	if not focus_enabled and arena.get_parent().camera.attributes == lens:
+		arena.get_parent().camera.attributes = null
+	if lighting < 2: return
+	env.ambient_light_color = Color("bed2eb")
+	env.ambient_light_energy = .235
+	env.tonemap_exposure = float(values.get("exposure",1.0))*1.12
+	env.glow_intensity = .44
+	env.ssao_radius = .53
+	env.ssao_intensity = 1.65
+	key.rotation_degrees = Vector3(-61,-36,0)
+	key.light_energy = .92
+	key.shadow_opacity = .72
+	key.shadow_blur = 3.0
+	for light in base.court_lights:
+		light.spot_angle = 33.0
+		light.light_energy = 6.35
+		light.light_specular = .36
+	for i in base.bounce_lights.size():
+		var fill: DirectionalLight3D = base.bounce_lights[i]
+		fill.rotation_degrees = Vector3(-24,32 if i==0 else 212,0)
+		fill.light_color = Color("ffe6cd") if i==0 else Color("c1ddff")
+		fill.light_energy = .40 if i==0 else .84
+	for wash in stands:
+		wash.light_energy = 1.1
+func _process(_delta: float) -> void:
+	var game = arena.get_parent()
+	var camera: Camera3D = game.camera
+	if camera == null or not camera.current: return
+	var forward := -camera.global_basis.z
+	var center_depth := forward.dot(Vector3.UP-camera.global_position)
+	var close_up := camera.fov < 36.0 and camera.position.y < 3.2 and absf(camera.position.z)<11.0
+	var far_edge := center_depth + absf(forward.x)*5.5 + absf(forward.z)*10.0 + absf(forward.y)*1.6
+	if close_up:
+		# Use the subject nearest the optical axis. A player behind the
+		# camera or just beyond the frame must never pull focus.
+		var best_score := INF
+		var axis := camera.global_basis.transposed()
+		var half_height := tan(deg_to_rad(camera.fov*.5))
+		var viewport_size := camera.get_viewport().get_visible_rect().size
+		var aspect := viewport_size.x / maxf(viewport_size.y,1.)
+		for athlete in game.players:
+			if not athlete.is_visible_in_tree():continue
+			var head:Vector3 = athlete.current_joint("Head")
+			var hip:Vector3 = athlete.global_position + Vector3.UP*athlete.height_scale90
+			var local_head:Vector3 = axis*(head-camera.global_position)
+			var local_hip:Vector3 = axis*(hip-camera.global_position)
+			var aim := Geometry3D.get_closest_point_to_segment(Vector3(0,0,local_head.z),local_hip,local_head)
+			if aim.z >= -.05:continue
+			var screen := Vector2(aim.x/aspect,aim.y)/(-aim.z*half_height)
+			if absf(screen.x)>1. or absf(screen.y)>1.:continue
+			var score := screen.length_squared()-.014*aim.z
+			if score < best_score:
+				best_score = score
+				far_edge = maxf(-local_head.z,-local_hip.z)+.82
+	lens.dof_blur_far_enabled = true
+	lens.dof_blur_far_distance = maxf(1.0,far_edge)
+	lens.dof_blur_far_transition = 4.5 if close_up else 9.0
+	lens.dof_blur_amount = .145 if close_up else .024
+	if camera.attributes == null: camera.attributes = lens

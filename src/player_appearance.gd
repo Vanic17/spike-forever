@@ -39,7 +39,10 @@ static func material(key: String, color: Color) -> StandardMaterial3D:
 static func apply(avatar, appearance: Dictionary) -> void:
 	var tone: Color=SKIN.get(appearance.get("skin_tone"),Color.WHITE)
 	for part in ["head","body"]:
-		if avatar.body_parts.has(part): avatar.body_parts[part].material_override.albedo_color=tone
+		if not avatar.body_parts.has(part):continue
+		var material=avatar.body_parts[part].material_override
+		if material is StandardMaterial3D:material.albedo_color=tone
+		elif material is ShaderMaterial:material.set_shader_parameter("tint",tone)
 	var style: String=str(appearance.get("hair_style",appearance.get("hair_length","corti")))
 	if style=="<null>" or style=="Non specificato": style="corti"
 	# The old head diffuse contains painted scalp hair. Use the original

@@ -47,6 +47,11 @@ var skeleton: Skeleton3D
 var visual_root: Node3D
 var height_scale90:=1.0
 var stature_pivot90: Node3D
+var local_buffer_a: Array[Transform3D] = []
+var local_buffer_b: Array[Transform3D] = []
+var cloth_sway := 0.0
+var driven_joints: Array[int] = []
+var driven_parents: Array[int] = []
 var animation_bones: Array[int] = []
 var indicator: MeshInstance3D
 var jersey_number: Label3D
@@ -70,6 +75,7 @@ var reach_target := Vector3.ZERO
 var reach_weight := 0.0
 var reach_action := ""
 var ready_stance := false
+var defense_flow = preload("res://src/defense_flow.gd").new()
 var relaxed_stance := false
 var post_point := false
 var point_gesture := 0
@@ -177,6 +183,19 @@ func setup_meshes() -> void:
 		skeleton.set_bone_rest(i, body.rest[i])
 		animation_bones.append(clips.idle.names.find(body.names[i]))
 	skeleton.reset_bone_poses()
+	# neutral_face pins descendants to the local rest transform. They inherit
+	# head movement natively without rewriting all facial joints every draw.
+	var skull: int = body.names.find("Head")
+	for i in animation_bones.size():
+		var parent: int = body.parents[i] if i > 0 else -1
+		var mapped_parent := animation_bones[parent] if parent >= 0 else -1
+		driven_parents.append(mapped_parent)
+		if animation_bones[i] < 0: continue
+		var ancestor := parent
+		while ancestor > 0 and ancestor != skull:
+			ancestor = body.parents[ancestor]
+		if skull >= 0 and ancestor == skull and mapped_parent >= 0: continue
+		driven_joints.append(i)
 	var skin := skeleton.create_skin_from_rest_transforms()
 	for part in model_bank:
 		var node := MeshInstance3D.new()
@@ -453,7 +472,8 @@ func locomotion(speed: float, dt: float) -> void:
 			animation_speed = 0.93 + intent.individuality * 0.15
 	else:
 		var action := choose_gait(speed,clip_name)
-		if gait_change_age<0.18 and looping and clip_name in ["walk","run","shuffle_left","shuffle_right","cross_left","cross_right","backwalk","backpedal"] and action!=clip_name: action=clip_name
+		var min_stride := .095 if ready_stance and speed > 1.55 else .18
+		if gait_change_age<min_stride and looping and clip_name in ["walk","run","shuffle_left","shuffle_right","cross_left","cross_right","backwalk","backpedal"] and action!=clip_name: action=clip_name
 		var playback := clampf(speed / (clips[action].travel_speed*height_scale90), 0.25, 2.2)
 		if clip_name != action:
 			var next_time := match_gait_time(action)
@@ -493,7 +513,8 @@ func update_travel_gait(speed: float, dt: float) -> void:
 	if speed<0.18: return
 	var action := choose_gait(speed,travel_animation_name)
 	if not clips.has(action): return
-	if action!=travel_animation_name and travel_change_age>=0.12:
+	var min_stride := .082 if clip_name=="receive" and speed>1.55 else .12
+	if action!=travel_animation_name and travel_change_age>=min_stride:
 		var visible := travel_pose()
 		var raw := gait_pose(travel_animation_name,travel_animation_time)
 		travel_blend_rotations.clear()
@@ -701,13 +722,13 @@ func apply_pose(_dt: float) -> void:
 		# Only the torso gets the new curve; support legs retain their phases.
 		var weight := smoothstep(0, 1, progress)
 		var incoming := normalized
-		normalized = blend_hierarchy(outgoing, incoming, weight, clip.parents)
 		if pose_tree != null and pose_tree.initialized and native_transition_influence > 0 and looping:
+			# Both curves interpolate the same local endpoints. Sample them in one pass.
 			var quintic := progress * progress * progress * (progress * (progress * 6.0 - 15.0) + 10.0)
 			var desired := lerpf(weight, quintic, native_transition_influence)
-			var toward_incoming := desired >= weight
-			var correction := absf(desired - weight) / maxf(0.000001, 1.0 - weight if toward_incoming else weight)
-			normalized = pose_tree.mix(normalized, incoming if toward_incoming else outgoing, correction, false, true)
+			normalized = pose_tree.mix(outgoing,incoming,weight,false,false,desired)
+		else:
+			normalized = blend_hierarchy(outgoing,incoming,weight,clip.parents)
 	if looping and clip_name not in ["idle", "relaxed", "ready", "block_ready", "serve_idle"]:
 		var seam := smoothstep(0.86, 1.0, fposmod(animation_time, clip.duration) / clip.duration)
 		if seam > 0:
@@ -794,6 +815,7 @@ func apply_pose(_dt: float) -> void:
 		if looping:
 			var hip: int = clip.names.find("Hips")
 			if hip >= 0: rotate_subtree(normalized, hip, Basis(Vector3.FORWARD, body_lean.x) * Basis(Vector3.RIGHT, body_lean.y), clip.parents)
+		defense_flow.animate(self, clip, normalized, _dt, local_travel)
 		plant_feet(normalized, clip, _dt)
 		var head: int = clip.names.find("Head")
 		if head >= 0:
@@ -862,17 +884,15 @@ func apply_pose(_dt: float) -> void:
 		normalized = preload("res://src/point_gesture112.gd").pose(self,normalized,clip.names,clip.parents)
 	native_pose_pass = false
 	var body = model_bank.body
-	var local_pose: Array[Transform3D]=[]
+	# Keep the previous frame alive for the continuity filter.
+	var local_pose := local_buffer_a
+	local_buffer_a = local_buffer_b
+	local_buffer_b = local_pose
 	local_pose.resize(body.names.size())
-	for i in body.names.size():
-		var mapped: int=animation_bones[i]
-		if mapped<0:
-			local_pose[i]=Transform3D.IDENTITY
-			continue
-		var local: Transform3D=normalized[mapped]
-		if i>0:
-			var parent_mapped: int=animation_bones[body.parents[i]]
-			if parent_mapped>=0: local=normalized[parent_mapped].affine_inverse()*local
+	for i in driven_joints:
+		var parent_mapped := driven_parents[i]
+		var local := normalized[animation_bones[i]]
+		if parent_mapped >= 0: local=normalized[parent_mapped].affine_inverse()*local
 		local_pose[i]=local
 	if VisualPoseContinuity.enabled and _dt>0:
 		if visual_pose_continuity==null: visual_pose_continuity=VisualPoseContinuity.new(body.names)
@@ -884,21 +904,18 @@ func apply_pose(_dt: float) -> void:
 		if visual_body_motion == null:
 			visual_body_motion = VisualBodyMotion.new(body.names)
 		visual_body_motion.sample(self, clip, _dt)
-		secondary = visual_body_motion.weight > .001
-	for i in body.names.size():
-		var idx: int = animation_bones[i]
-		if idx < 0: continue
-		var local: Transform3D=local_pose[i]
-		var parent_basis := Basis.IDENTITY
-		if i > 0:
-			var parent_idx: int = animation_bones[body.parents[i]]
-			if parent_idx >= 0:
-				if secondary: parent_basis = normalized[parent_idx].basis
-		skeleton.set_bone_pose_position(i,local.origin)
+		if body_parts.has("cloth") and preload("res://src/visual_materials85.gd").detail >= 2:
+			var speed_factor := smoothstep(.1,5.5,velocity.length())
+			cloth_sway = lerpf(cloth_sway,speed_factor,1.0-exp(-_dt*9.0))
+			body_parts.cloth.set_instance_shader_parameter("fabric_motion",Vector2(cloth_sway,idle_time*10.0))
+		secondary = visual_body_motion.weight > .001 or absf(visual_body_motion.landing) > .001
+	for i in driven_joints:
+		var local := local_pose[i]
 		if secondary and visual_body_motion.joints.has(i):
-			skeleton.set_bone_pose_rotation(i, visual_body_motion.rotation(local, parent_basis, visual_body_motion.joints[i]))
-		else:
-			skeleton.set_bone_pose_rotation(i,local.basis.get_rotation_quaternion())
+			var parent_idx := driven_parents[i]
+			var parent_basis := normalized[parent_idx].basis if parent_idx >= 0 else Basis.IDENTITY
+			local.basis = Basis(visual_body_motion.rotation(local, parent_basis, visual_body_motion.joints[i]))
+		skeleton.set_bone_pose(i,local)
 	if jersey_number:
 		var spine: int = clip.names.find("Spine2")
 		jersey_number.position = normalized[spine].origin + Vector3(0, -0.05, -0.17)
@@ -1036,7 +1053,7 @@ func plant_feet(pose: Array[Transform3D], clip, _dt: float) -> void:
 		var toe: int = clip.names.find(side + "ToeBase")
 		if hip < 0 or knee < 0 or foot < 0 or toe < 0: continue
 		var world := pose_world84() * pose[foot].origin
-		var low: bool = pose[toe].origin.y < 0.105
+		var low: bool = pose[toe].origin.y < (.116 if foot_planted[side_index] else .094)
 		var support: bool = low and not jumping and clip_name not in ["dive","recovery"]
 		if not support or (foot_planted[side_index] and world.distance_to(foot_anchors[side_index])>0.22): foot_planted[side_index]=false
 		if support and not foot_planted[side_index] and foot_weights[side_index]<0.02:
@@ -1048,20 +1065,23 @@ func plant_feet(pose: Array[Transform3D], clip, _dt: float) -> void:
 		var goal: Vector3 = pose_world84().affine_inverse() * foot_anchors[side_index]
 		# Fade ankle anchoring in and out. Releasing a planted foot used to drop
 		# a full 16cm correction in one frame, visibly teleporting the knee.
-		goal = pose[foot].origin + (goal - pose[foot].origin).limit_length(0.10)*foot_weights[side_index]
-		var foot_basis := pose[foot].basis
-		var s := pose[hip].origin
-		var e := pose[knee].origin
-		var w := pose[foot].origin
-		var upper := s.distance_to(e)
-		var lower := e.distance_to(w)
-		var direction := (goal - s).normalized()
-		var distance := clampf(s.distance_to(goal), absf(upper - lower) + 0.002, upper + lower - 0.002)
-		var pole := e - s - direction * (e - s).dot(direction)
-		if pole.length() < 0.001: pole = Vector3.FORWARD
-		var cosine := clampf((upper * upper + distance * distance - lower * lower) / (2 * upper * distance), -1, 1)
-		var next_knee := s + direction * cosine * upper + pole.normalized() * sqrt(maxf(0, 1 - cosine * cosine)) * upper
-		rotate_subtree(pose, hip, Basis(Quaternion((e - s).normalized(), (next_knee - s).normalized())), clip.parents)
-		rotate_subtree(pose, knee, Basis(Quaternion((pose[foot].origin - pose[knee].origin).normalized(), (s + direction * distance - pose[knee].origin).normalized())), clip.parents)
-		rotate_subtree(pose,foot,foot_basis*pose[foot].basis.inverse(),clip.parents)
+		goal = pose[foot].origin + (goal - pose[foot].origin).limit_length(0.10)*smoothstep(0.0,1.0,foot_weights[side_index])
+		place_foot(pose, clip, hip, knee, foot, goal)
 		foot_corrections += 1
+
+func place_foot(pose: Array[Transform3D], clip, hip: int, knee: int, foot: int, goal: Vector3):
+	var foot_basis := pose[foot].basis
+	var s := pose[hip].origin
+	var e := pose[knee].origin
+	var w := pose[foot].origin
+	var upper := s.distance_to(e)
+	var lower := e.distance_to(w)
+	var direction := (goal - s).normalized()
+	var distance := clampf(s.distance_to(goal), absf(upper - lower) + 0.002, upper + lower - 0.002)
+	var pole := e - s - direction * (e - s).dot(direction)
+	if pole.length() < 0.001: pole = Vector3.FORWARD
+	var cosine := clampf((upper * upper + distance * distance - lower * lower) / (2 * upper * distance), -1, 1)
+	var next_knee := s + direction * cosine * upper + pole.normalized() * sqrt(maxf(0, 1 - cosine * cosine)) * upper
+	rotate_subtree(pose, hip, Basis(Quaternion((e - s).normalized(), (next_knee - s).normalized())), clip.parents)
+	rotate_subtree(pose, knee, Basis(Quaternion((pose[foot].origin - pose[knee].origin).normalized(), (s + direction * distance - pose[knee].origin).normalized())), clip.parents)
+	rotate_subtree(pose,foot,foot_basis*pose[foot].basis.inverse(),clip.parents)

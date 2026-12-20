@@ -41,14 +41,17 @@ static func configure(m: StandardMaterial3D,kind: String) -> void:
 			# Skin is dielectric and broad-highlighted.  The previous body coat was
 			# sufficiently tight to read as varnished plastic under arena spots.
 			var head110 := kind == "head"
-			m.roughness = .69 if head110 else .66
+			if head110:
+				m.vertex_color_use_as_albedo = detail >= 2
+				m.roughness_texture = null
+			m.roughness = (.93 if detail >= 2 else .69) if head110 else .63
 			m.metallic_specular = .27 if head110 else .24
-			m.normal_scale = .62 if detail >= 2 else .38
+			m.normal_scale = (.81 if head110 else .73) if detail >= 2 else .38
 			m.clearcoat_enabled = detail >= 2
-			m.clearcoat = .075 if head110 else .035
+			m.clearcoat = .035 if head110 else .025
 			m.clearcoat_roughness = .58
 			m.subsurf_scatter_enabled = detail >= 3
-			m.subsurf_scatter_strength = .095 if head110 else .052
+			m.subsurf_scatter_strength = .135 if head110 else .075
 	elif kind=="shoe":
 		m.albedo_texture=texture("SK_Char_Shoe_M_01_Base02.png")
 		m.roughness_texture=texture("T_Char_Shoes_M_01_AORM.png");m.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN;m.roughness=.95

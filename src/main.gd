@@ -495,7 +495,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F7:
 				var prototypes = preload("res://src/motion_prototypes.gd")
 				prototypes.enabled = not prototypes.enabled
-				notice("NUOVI GESTI: " + ("ATTIVI" if prototypes.enabled else "ORIGINALI") + " · DALLA PROSSIMA AZIONE", 2.5)
+				notice("NUOVI GESTI: " + ("ATTIVI" if prototypes.enabled else "ORIGINALI") + " Ãƒâ€šÃ‚Â· DALLA PROSSIMA AZIONE", 2.5)
 			KEY_F3:
 				gallery = not gallery
 				started = true
@@ -548,7 +548,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func show_clip() -> void:
 	if clips.is_empty():
 		gallery = false
-		notice("ANIMAZIONI ASSENTI · GIOCATORI PROVVISORI")
+		notice("ANIMAZIONI ASSENTI Ãƒâ€šÃ‚Â· GIOCATORI PROVVISORI")
 		return
 	var name: String = clips.keys()[gallery_index]
 	for p in players:
@@ -618,19 +618,19 @@ func press_action(button: String = "action") -> void:
 			# Keep the exact approach, jump and contact target already scheduled.
 			# The native hand layer changes the gesture without rescheduling flight.
 			players[hitter].wrist_tip_variant=preload("res://src/shot_variation.gd").tip_variant(aim,shot_serial)
-			notice("PALLONETTO · COLPO DI POLSO",.9)
+			notice("PALLONETTO Ãƒâ€šÃ‚Â· COLPO DI POLSO",.9)
 			return
 		if destination==1 and middle_decoy.real_started and middle_decoy.index==hitter:
 			# The first tempo is already airborne. A wrist tip must not wait
 			# for a lower contact beyond the net or restart the source jump.
 			players[hitter].wrist_tip_variant=preload("res://src/shot_variation.gd").tip_variant(aim,shot_serial)
-			notice("PALLONETTO · COLPO DI POLSO",0.9)
+			notice("PALLONETTO Ãƒâ€šÃ‚Â· COLPO DI POLSO",0.9)
 			return
 		players[hitter].select_variant("attack",preload("res://src/shot_variation.gd").tip_variant(aim,shot_serial))
 		hitter_action="attack"
 		var intercept:=BallFlight.intercept(ball_pos,ball_vel,flight_spin,players[hitter].contact_local("attack").y,flight_gravity)
 		if not intercept.is_empty(): flight_target=intercept.point; flight_left=maxf(0.001,intercept.seconds)
-		notice("PALLONETTO · COLPO DI POLSO",0.9)
+		notice("PALLONETTO Ãƒâ€šÃ‚Â· COLPO DI POLSO",0.9)
 		return
 	if action_phase=="SET" and armed and button=="action":
 		attack_buffer_start=clock_time; attack_buffer_power=-1.0
@@ -655,7 +655,7 @@ func press_action(button: String = "action") -> void:
 		if remaining < 0:
 			if not queue_recovery(false):return
 		armed = true
-		receive_feedback=preload("res://src/shot_variation.gd").reception_label(judged_remaining)+" · %d%%"%roundi(input_quality*100)
+		receive_feedback=preload("res://src/shot_variation.gd").reception_label(judged_remaining)+" Ãƒâ€šÃ‚Â· %d%%"%roundi(input_quality*100)
 		receive_feedback_left=2.4
 		TimingResult.put(self,possession,"RICEZIONE" if incoming_kind=="serve" else "DIFESA",input_quality,preload("res://src/shot_variation.gd").reception_label(judged_remaining))
 		notice(receive_feedback,1.4)
@@ -679,7 +679,7 @@ func press_action(button: String = "action") -> void:
 			flight_left = maxf(0.001, contact.seconds)
 		armed = true
 		input_quality = pass_quality
-		notice("COLPO DI SECONDA" if setter_dump else ("SECONDA NON DISPONIBILE · ALZATA NORMALE" if button=="dump" else ("ALZATA VELOCE" if fast_set else "ALZATA NORMALE")), 0.8)
+		notice("COLPO DI SECONDA" if setter_dump else ("SECONDA NON DISPONIBILE Ãƒâ€šÃ‚Â· ALZATA NORMALE" if button=="dump" else ("ALZATA VELOCE" if fast_set else "ALZATA NORMALE")), 0.8)
 	elif (human_wall() or phase=="CPU_ATTACK") and not block_commanded and button == "action" and (not network_match() or input_team==wall_team()): jump_manual_wall()
 
 func jump_manual_wall() -> void:
@@ -963,7 +963,11 @@ func return_to_main_menu() -> void:
 func player_recovery_seconds(index: int) -> float:
 	if dive_motions.has(index):
 		var motion: Dictionary = dive_motions[index]
-		return maxf(0, (players[index].clips[motion.action].recovery_end - motion.source_time) / 1.15)
+		var actor = players[index]
+		var clip = actor.clips[motion.action]
+		var flow = preload("res://src/defense_flow.gd")
+		var boost: float = flow.rise_boost(actor.variant_names.get(motion.action,""))
+		return flow.remaining(motion.start_time + motion.elapsed * 1.15, clip.recovery_end, clip.contact_time, boost)
 	var player = players[index]
 	if player.clip_name in ["dive", "recovery"] and not player.looping: return player.contact_recovery_remaining()
 	if serve_motion_active and index == serve_motion_player: return maxf(0, (clips[serve_motion_action].recovery_end - serve_motion_time) / 1.15)
@@ -1124,7 +1128,7 @@ func serve_ball(team: int, power: float) -> void:
 		target.x += rng.randf_range(-dispersion, dispersion)
 		target.z += rng.randf_range(-dispersion, dispersion)
 	if not validate_contact(server_index(team), "float" if serve_type == 0 else "power"):
-		award(1 - team, "SERVIZIO · CONTATTO MANCATO")
+		award(1 - team, "SERVIZIO Ãƒâ€šÃ‚Â· CONTATTO MANCATO")
 		return
 	if not layout.legal:
 		award(team,"FALLO DI POSIZIONE IN RICEZIONE")
@@ -1449,6 +1453,10 @@ func select_receive_pose(index: int, point: Vector3) -> void:
 	var player=players[index]
 	var local: Vector3 = Basis(Vector3.UP,PI if index<6 else 0).inverse()*(point-player.position)
 	var variant := AnimationVariety.receive(local,player.velocity.length(),incoming_kind,shot_serial)
+	# Start a low lateral save on the leg nearest a hard drive. The
+	# contact planner will measure this clip's true platform height.
+	if incoming_kind=="spike" and incoming_power>.58 and absf(local.x)>.52 and local.y<1.46:
+		variant = "receive_knee80" if local.x>0 else "receive_knee_right80"
 	player.select_variant("receive",variant)
 
 func second_touch_contact_action() -> String:
@@ -1481,7 +1489,7 @@ func set_ball(contact_override: String = "") -> void:
 	q=maxf(q,0.18)
 	if fast_set and pass_quality < 0.45:
 		fast_set = false
-		notice("RICEZIONE DIFFICILE · ALTA DI EMERGENZA")
+		notice("RICEZIONE DIFFICILE Ãƒâ€šÃ‚Â· ALTA DI EMERGENZA")
 	if use_player_stats:
 		var penalty: float=(PlayerStats.settings().emergency_penalty if out_of_system<0 else 0.0)+(PlayerStats.settings().forearm_penalty if contact_action not in ["set","fast_set"] and not setter_disguise else 0.0)
 		stats_set_grade=PlayerStats.set_grade(pass_quality,PlayerStats.rating(self,setter,"palleggio"),penalty)
@@ -1566,7 +1574,7 @@ func set_ball(contact_override: String = "") -> void:
 		flight = maxf(1.18, flight)
 		fast_set = false
 		if not self_test: notice("ALTA DI SICUREZZA", 0.8)
-		if legend_controls(setter):legend_match.contact_assist.put("set","set","armed","ALTA DI SICUREZZA · ATTACCANTE NON PRONTO",q)
+		if legend_controls(setter):legend_match.contact_assist.put("set","set","armed","ALTA DI SICUREZZA Ãƒâ€šÃ‚Â· ATTACCANTE NON PRONTO",q)
 	block_count = Timing.blockers(false, fast_set, q, destination == 3)
 	if possession == 0:
 		var cpu_correct := rng.randf() < 0.70
@@ -1598,7 +1606,7 @@ func set_ball(contact_override: String = "") -> void:
 	play_log.append({"attack_id":attack_serial, "setter":setter, "hitter":hitter, "role":Tactics.role_for(self,hitter), "direction":destination, "target":target, "quick":fast_set, "flight_s":flight, "time":clock_time})
 	log_rally_event("free_ball_preparation" if hitter_action=="receive" else ("quick_set" if fast_set else ("emergency_set" if out_of_system<0 else "high_set")),{"hitter":hitter,"setter":setter,"direction":destination,"seconds":flight,"system":out_of_system})
 	if possession == 1: selected = manual_wall.line(self)[1] if human_wall() else (blocking_players(0)[1] if block_count>=2 else nearest(0,Vector3(0,0,5)))
-	notice((players[hitter].role_label()+" · ") + (["ZONA 4", "ZONA 3", "ZONA 2", "PIPE · ZONA 6"][destination]) + (" / VELOCE" if fast_set else " / ALTA"), 0.8)
+	notice((players[hitter].role_label()+" Ãƒâ€šÃ‚Â· ") + (["ZONA 4", "ZONA 3", "ZONA 2", "PIPE Ãƒâ€šÃ‚Â· ZONA 6"][destination]) + (" / VELOCE" if fast_set else " / ALTA"), 0.8)
 
 func dump_ball() -> void:
 	var attacker := possession
@@ -2147,7 +2155,7 @@ func try_block(previous: Vector3=Vector3(INF,0,0), seconds: float=0.0) -> void:
 				var recovery: float=players[receiver].contact_recovery_remaining() if players[receiver].clip_name=="attack" else player_recovery_seconds(receiver)
 				scramble_ready[receiver]=maxf(scramble_ready[receiver],clock_time+minf(.32,recovery))
 			log_rally_event(response.kind,{"strength":strength,"seal":response.seal,"edge":contact_side,"blocking_team":defender,"trajectory":response.get("detail",response.kind),"outgoing":ball_vel})
-			notice("MONSTER BLOCK" if response.kind=="stuff_block" else ("TOCCO DI MANI" if response.kind=="block_tool" else "MURO · PALLA GIOCABILE"), 1.0)
+			notice("MONSTER BLOCK" if response.kind=="stuff_block" else ("TOCCO DI MANI" if response.kind=="block_tool" else "MURO Ãƒâ€šÃ‚Â· PALLA GIOCABILE"), 1.0)
 			if match_audio: match_audio.contact("block", ball_pos, 0.32 if soft_contact100 else 0.85)
 			advance_block_tail(tail)
 
@@ -2383,6 +2391,7 @@ func move_players(dt: float) -> void:
 		team_targets[middle_decoy.index]=middle_decoy.preparation_route(self,team_targets[middle_decoy.index])
 	for i in 12:
 		var p = players[i]
+		p.defense_flow.read_play(self, i, blockers)
 		p.pin_run104=(phase in ["ATTACK","CPU_ATTACK"] and i==action_actor and action=="attack" and destination in [0,2,3]) or (phase in ["SET","CPU_SET"] and i==planned_hitter and planned_direction in [0,2,3])
 		p.middle_ready=i==middle_decoy.index and not middle_decoy.jumped and (phase in ["SET","CPU_SET"] or (phase in ["RECEIVE","CPU_RECEIVE"] and flight_left<.45))
 		p.reach_weight = maxf(0, p.reach_weight - dt * 5)
@@ -2439,6 +2448,10 @@ func move_players(dt: float) -> void:
 		if not p.steering_ready:
 			p.intent.reset(p.position)
 			p.steering_ready = true
+		var floor_cover: bool = assignment=="cover" and (
+			(team!=possession and phase in ["ATTACK", "CPU_ATTACK"]) or
+			(team==possession and phase in ["RECEIVE", "CPU_RECEIVE"] and incoming_kind in ["spike","soft","block","net","shank","tip"]))
+		p.intent.floor_cover = floor_cover
 		p.intent.observe(phase + ":" + str(shot_serial), Tactics.role_for(self,i), assignment, clock_time)
 		if chasing_rebound:
 			p.intent.delay=minf(p.intent.delay,.025)
@@ -2477,7 +2490,11 @@ func move_players(dt: float) -> void:
 			# Pace against the whole remaining route, retaining the same deadline.
 			arrival_distance += p.steering_target.distance_to(p.stance_for_contact(action,flight_target))
 		if urgent: arrival_speed = arrival_distance / maxf(0.055, flight_left - 0.12)
-		if chasing_rebound:arrival_speed=maxf(arrival_speed,arrival_distance/maxf(.08,flight_left-.07))
+		if floor_cover and not urgent:
+			# Drive off the first step, taper before the assigned lane.
+			arrival_speed = minf(4.35 * arrival_distance, sqrt(17.0 * arrival_distance))
+		if chasing_rebound:
+			arrival_speed = maxf(arrival_speed, arrival_distance / maxf(.08, flight_left - .07))
 		if i==action_actor and phase in ["ATTACK","CPU_ATTACK"]:
 			arrival_distance=attack_run.remaining(i,p.position,arrival_distance)
 			arrival_speed=arrival_distance/maxf(0.055,flight_left-0.12)
@@ -2547,8 +2564,14 @@ func move_players(dt: float) -> void:
 		if chasing_rebound and clock_time>=scramble_ready[i]-.04:scramble_ready[i]=clock_time
 		if clock_time < scramble_ready[i]: desired = Vector3.ZERO
 		if block_pose_locked(i): desired = Vector3.ZERO
-		var wanted_accel: Vector3 = ((desired.limit_length(max_speed) - p.velocity) / (.045 if chasing_rebound else (0.055 if urgent else p.intent.response_time()))).limit_length(32.0 if chasing_rebound else (28.0 if urgent else 9.5 + p.intent.individuality * 3.5))
-		p.acceleration = wanted_accel if i == action_actor or (human_wall() and i in blockers) else p.acceleration.move_toward(wanted_accel, (150.0 if urgent else 50.0 + p.intent.individuality * 35.0) * dt)
+		var response: float = .045 if chasing_rebound else (.055 if urgent else p.intent.response_time())
+		var accel_limit: float = 32.0 if chasing_rebound else (28.0 if urgent else 9.5 + p.intent.individuality * 3.5)
+		var ramp: float = 150.0 if urgent else 50.0 + p.intent.individuality * 35.0
+		if floor_cover and not urgent:
+			accel_limit = 16.5 + p.intent.individuality * 2.0
+			ramp = 124.0
+		var wanted_accel: Vector3 = ((desired.limit_length(max_speed) - p.velocity) / response).limit_length(accel_limit)
+		p.acceleration = wanted_accel if i == action_actor or (human_wall() and i in blockers) else p.acceleration.move_toward(wanted_accel, ramp * dt)
 		# Limit the requested speed, not existing momentum. A player changing
 		# from contact to cover used to lose several m/s in a single tick here.
 		p.velocity = (p.velocity + p.acceleration * dt).limit_length(maxf(max_speed,p.velocity.length()))
@@ -2617,6 +2640,8 @@ func move_players(dt: float) -> void:
 			p.ready_stance=team!=server and (receiving_role.begins_with("OH") or receiving_role=="L")
 		# Wings waiting to approach and setters waiting to penetrate stand tall;
 		# only passers and floor defenders stay in the low defensive posture.
+		if floor_cover and not p.block_ready_stance:
+			p.ready_stance = true
 		p.relaxed_stance = not p.ready_stance and i != action_actor and not i in blockers
 		p.post_point=phase=="POINT"
 		p.point_gesture_age = phase_time - .10 - float(posmod(i+3,6))*.09
@@ -2681,7 +2706,10 @@ func advance_dive_body(index: int, dt: float) -> void:
 	var shortened: bool=player.variant_names.get(action,"") in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_roll80","dive_roll_right80","dive_libero_side","dive_libero_side_right","dive_libero_slide"]
 	var finish: float=minf(clip.duration,clip.recovery_end+.08) if shortened else clip.duration
 	motion.elapsed += dt
-	motion.source_time = minf(finish, motion.start_time + motion.elapsed * 1.15)
+	var flow = preload("res://src/defense_flow.gd")
+	var boost: float = flow.rise_boost(player.variant_names.get(action,""))
+	var clock: float = motion.start_time + motion.elapsed * 1.15
+	motion.source_time = minf(finish, flow.rise_time(clock, clip.contact_time, boost))
 	if not motion.get("committed",true):
 		if motion.source_time<0:
 			# Walk/run into the plant while the ball is still too far away
@@ -2690,15 +2718,19 @@ func advance_dive_body(index: int, dt: float) -> void:
 			var root_delta: Vector3=Basis(Vector3.UP,motion.yaw)*(player.action_root_motion(action,clip.contact_time)-player.action_root_motion(action,0))
 			var plant: Vector3=motion.stance-root_delta
 			var delta: Vector3=plant-player.position; delta.y=0
-			var desired: Vector3=delta.normalized()*minf(4.8,delta.length()*5.0)
 			var before_velocity: Vector3=player.velocity
-			player.velocity=player.velocity.move_toward(desired,22*dt)
+			player.velocity=flow.chase_velocity(before_velocity, delta, motion.source_time, dt)
 			var step: Vector3=collision_safe_step(index,player.velocity*dt)
 			player.position+=step; player.velocity=step/maxf(dt,.00001)
 			player.acceleration=(player.velocity-before_velocity)/maxf(dt,.00001)
 			travel[index]+=step.length()
 			player.rotation.y=lerp_angle(player.rotation.y,motion.yaw,1-exp(-8*dt))
 			player.target=plant; player.contact_scheduled=false
+			player.ready_stance=true
+			player.relaxed_stance=false
+			player.block_ready_stance=false
+			player.defense_flow.load_target=.85
+			player.look_target=ball_pos
 			player.locomotion(player.velocity.length(),dt)
 			return
 		var previous_time: float=motion.source_time-dt*1.15
@@ -2725,7 +2757,7 @@ func advance_dive_body(index: int, dt: float) -> void:
 	player.rotation.y = lerp_angle(motion.initial_yaw, motion.yaw, smoothstep(0, minf(0.18,motion.duration), motion.elapsed))
 	player.animation_time = motion.source_time
 	player.contact_scheduled = true
-	player.motion_lock = maxf(0, (finish - motion.source_time) / 1.15)
+	player.motion_lock = flow.remaining(clock, finish, clip.contact_time, boost)
 	travel[index] += player.position.distance_to(previous)
 	if motion.source_time >= finish - 0.001:
 		dive_motions.erase(index)
@@ -3437,3 +3469,27 @@ func _exit_tree() -> void:
 	assets.textures.clear()
 	assets.files.clear()
 	assets.scenes.clear()
+
+	# Release process-wide render caches before RenderingServer shuts down.
+	var pools:Dictionary={
+		"athlete_surfaces109":["variants","collar_panels","sources"],
+		"visual_materials85":["surfaces","fabrics"],
+		"crowd":["meshes","lod_meshes","rigs"],
+		"club_kits":["print_meshes","prints","materials","fabrics"],
+		"player_appearance":["meshes","materials"],
+		"player_wear90":["meshes","materials","outfits"],"texture_quality":["records"],"motion_prototypes":["generated"],
+		"league_branding":["textures"],"coach_suit103":["meshes"],
+		"localization":["catalogue","fragments","templates","cache"],"kit_preview":["cache"],"condition99":["textures"]
+	}
+	for entry in pools:
+		var path:String="res://src/"+entry+".gd"
+		if not ResourceLoader.has_cached(path):continue
+		var script=load(path)
+		for key in pools[entry]:script.get(key).clear()
+	preload("res://src/athlete_surfaces109.gd").ocular_material=null
+
+	preload("res://src/psa_animation_library.gd").cached=null
+	preload("res://src/motion_prototypes.gd").combined=null
+	preload("res://src/sideline_animation.gd").library=null
+	preload("res://src/league_branding.gd").condensed=null
+	preload("res://src/set_disguise_motion81.gd").overhead=null

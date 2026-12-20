@@ -1,0 +1,28 @@
+{
+  "contacts": 16,
+  "fps_cap": 0,
+  "fraction_max": 0.999920000000057,
+  "fraction_min": 0.000680000000065073,
+  "frame": {
+    "max_ms": 26.022,
+    "mean_ms": 10.8386926406927,
+    "p95_ms": 16.269,
+    "p99_ms": 19.66
+  },
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "label": "bench112h",
+  "limits": "One local real-rendered 12s sample, 2s warmup, repeated receive-set-pipe. Not every gameplay case or other hardware.",
+  "moving_ball_frames": 126,
+  "physics_tick_cpu": {
+    "max_ms": 7.628,
+    "mean_ms": 2.048285,
+    "p95_ms": 3.764,
+    "p99_ms": 4.955
+  },
+  "quality": "existing graphics settings; no preset/resolution reduction",
+  "renderer": "forward_plus",
+  "repeated_moving_ball_frames": 0,
+  "resolution": "(1920, 1080)",
+  "samples": 924,
+  "vsync": false
+}

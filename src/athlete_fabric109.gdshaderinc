@@ -13,8 +13,8 @@ void athlete_textile(vec2 uv, float detail_level, float lettering, inout vec3 co
 	float weave = knit_visibility * mix(1.0, 0.26, lettering);
 	color *= 1.0 + 0.070 * interlace * weave;
 	normal_sample.xy += vec2(warp, weft) * (0.075 * weave);
-	normal_depth = mix(0.67, 0.40, lettering);
+	normal_depth = mix(0.83, 0.49, lettering);
 	roughness = mix(clamp(0.56 + 0.26 * tex_roughness + 0.037 * interlace * weave, 0.57, 0.90), 0.49, lettering);
 	specular = mix(0.23, 0.36, lettering);
-	fiber_alignment = 0.24 * (1.0 - lettering);
+	fiber_alignment = 0.31 * (1.0 - lettering);
 }

@@ -333,6 +333,7 @@ func match_setup() -> void:
 		var team_side: int=side
 		var formation=button(card,"CONFERMA SQUADRA / FORMAZIONE",func(): show_match_formation(team_side,db.teams[p.selected],formation_buttons[team_side]))
 		formation_buttons.append(formation)
+		formation.visible=side==0
 		var swatch=preload("res://src/kit_preview.gd").new(); card.add_child(swatch)
 		# Only the artwork yields height. Selectors and formations remain
 		# outside a scroll area and visible even in a short/wide window.
@@ -355,9 +356,8 @@ func match_setup() -> void:
 	label(fatigue_box,"AFFATICAMENTO"); settings_fatigue=picker(fatigue_box,["Attivo","Disattivato"])
 	var error=Label.new(); body.add_child(error); error.hide()
 	setup_start=button(body,"SCENDI IN CAMPO",func():
-		for side in 2:
-			if formation_done99[side]!=str(db.teams[picks[side].selected].id):
-				show_match_formation(side,db.teams[picks[side].selected],setup_start);return
+		if formation_done99[0]!=str(db.teams[picks[0].selected].id):
+			show_match_formation(0,db.teams[picks[0].selected],setup_start);return
 		for side in 2:
 			if db.lineup(db.teams[picks[side].selected]).is_empty():
 				error.text="Roster incompleto: servono 2 OH, 2 MB, 1 OPP, 1 S e 1 L."; error.show(); return
@@ -381,12 +381,14 @@ func match_setup() -> void:
 	for side in 2:
 		var column: Array=[picks[side],kits[side],formation_buttons[side],format if side==0 else points]
 		var other: Array=[picks[1-side],kits[1-side],formation_buttons[1-side],points if side==0 else format]
+		if side==1:column.remove_at(2)
+		if side==0:other.remove_at(2)
 		for i in column.size():
 			var current: Control=column[i]
 			current.focus_neighbor_top=current.get_path_to(back if i==0 else column[i-1])
 			current.focus_neighbor_bottom=current.get_path_to(setup_start if i==column.size()-1 else column[i+1])
-			current.focus_neighbor_right=current.get_path_to(other[i] if side==0 else current)
-			current.focus_neighbor_left=current.get_path_to(other[i] if side==1 else current)
+			current.focus_neighbor_right=current.get_path_to(other[mini(i,other.size()-1)] if side==0 else current)
+			current.focus_neighbor_left=current.get_path_to(other[i if i<2 else 3] if side==1 else current)
 			current.focus_next=current.focus_neighbor_bottom
 	back.focus_neighbor_bottom=back.get_path_to(picks[0])
 	setup_start.focus_neighbor_top=setup_start.get_path_to(format); setup_start.focus_next=setup_start.get_path_to(back)
@@ -394,12 +396,12 @@ func match_setup() -> void:
 	points.focus_neighbor_right=points.get_path_to(settings_stats)
 	settings_stats.focus_neighbor_left=settings_stats.get_path_to(points)
 	settings_stats.focus_neighbor_right=settings_stats.get_path_to(settings_fatigue)
-	settings_stats.focus_neighbor_top=settings_stats.get_path_to(formation_buttons[1])
+	settings_stats.focus_neighbor_top=settings_stats.get_path_to(kits[1])
 	settings_stats.focus_neighbor_bottom=settings_stats.get_path_to(setup_start)
 	settings_stats.focus_next=settings_stats.get_path_to(setup_start)
 	settings_fatigue.focus_neighbor_left=settings_fatigue.get_path_to(settings_stats)
 	settings_fatigue.focus_neighbor_bottom=settings_fatigue.get_path_to(setup_start)
-	settings_fatigue.focus_neighbor_top=settings_fatigue.get_path_to(formation_buttons[1])
+	settings_fatigue.focus_neighbor_top=settings_fatigue.get_path_to(kits[1])
 	picks[0].grab_focus()
 
 func show_match_formation(side: int, team: Dictionary, return_to: Control,context99: Dictionary={},stats_override99: int=-1,catalogue108=null) -> void:

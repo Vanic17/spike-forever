@@ -7,16 +7,66 @@ uniform vec4 ink : source_color = vec4(1.0);
 uniform float visual_detail85=0.0;
 uniform sampler2D fabric_micro85 : hint_normal, filter_linear_mipmap_anisotropic;
 #include "res://src/athlete_fabric109.gdshaderinc"
+instance uniform vec2 fabric_motion = vec2(0.0);
+void vertex() {
+	if (textile109 && visual_detail85 >= 2.0 && COLOR.g > .001 && COLOR.b < 1.0) {
+		float wave = sin(6.283185*COLOR.b+fabric_motion.y);
+		float lift = COLOR.g*(.006 + fabric_motion.x*(.004+.004*wave));
+		VERTEX += NORMAL*lift;
+		VERTEX.y += COLOR.g*fabric_motion.x*.006;
+	}
+}
 void fragment() {
 	vec3 cloth = texture(fabric, UV).rgb;
-	vec4 print_pixel = texture(identity, clamp(UV2, vec2(0.0), vec2(1.0)));
+	vec2 print_uv = clamp(UV2,vec2(0.),vec2(1.));
+	vec4 print_pixel = texture(identity,print_uv);
+	float close_detail = (1.-smoothstep(3.,7.,length(VERTEX)*2.38/max(.01,abs(PROJECTION_MATRIX[1][1]))))*step(1.5,visual_detail85);
+	if (textile109 && close_detail>0.) {
+		// Restore contrast at the photographic print edges from this kit's
+		// own atlas. Keep unprinted fabric and folds on the same UV island.
+		vec2 px=1.35/vec2(textureSize(fabric,0));
+		vec3 surround=texture(fabric,UV+px).rgb+texture(fabric,UV-px).rgb;
+		surround+=texture(fabric,UV+vec2(px.x,-px.y)).rgb+texture(fabric,UV+vec2(-px.x,px.y)).rgb;
+		cloth=clamp(cloth+clamp(cloth-surround*.25,vec3(-.048),vec3(.07))*.75*close_detail,vec3(.002),vec3(1.));
+	}
 	float in_print = step(0.0,UV2.x)*step(UV2.x,1.0)*step(0.0,UV2.y)*step(UV2.y,1.0);
+	// The jersey print is a viewport texture with no mip chain. Sample
+	// along the projected pixel footprint to keep digits steady in motion.
+	vec2 dx=dFdx(print_uv)*.285;
+	vec2 dy=dFdy(print_uv)*.285;
+	if (in_print>.5 && visual_detail85>=2.) {
+		float ink_coverage=texture(identity,print_uv+dx+dy).a+texture(identity,print_uv+dx-dy).a;
+		ink_coverage+=texture(identity,print_uv-dx+dy).a+texture(identity,print_uv-dx-dy).a;
+		print_pixel.a=mix(print_pixel.a,ink_coverage*.25,.78*(1.-close_detail));
+	}
 	ALBEDO = mix(cloth, ink.rgb, print_pixel.a*in_print);
 	ROUGHNESS = 0.86;
 	NORMAL_MAP = texture(fabric_normal,UV).rgb;
 	NORMAL_MAP_DEPTH = 0.45;
 	if (textile109 && visual_detail85 > 0.0) {
 		athlete_textile(UV, visual_detail85, print_pixel.a * in_print, ALBEDO, NORMAL_MAP, NORMAL_MAP_DEPTH, ROUGHNESS, SPECULAR, ANISOTROPY);
+		// Broad folds on the tension lines of the skinned jersey.
+		float seam = (1.0-COLOR.r)*smoothstep(.5,2.0,visual_detail85);
+		float facing = max(dot(NORMAL,VIEW),0.0);
+		ALBEDO *= 1.0-.58*seam;
+		// Vertex alpha stores the distance to the nearest sewn panel edge.
+		float mm = 26.*COLOR.a;
+		float piping=1.-smoothstep(0.,2.8,mm);
+		float stitch=1.-smoothstep(.2,.87,abs(mm-3.1));
+		float frequency=dot(UV,vec2(427.,392.));
+		float fade=1.-smoothstep(.18,.53,fwidth(frequency));
+		float loop_thread=.56+fade*.44*sin(6.283*frequency);
+		float border=stitch*loop_thread;
+		ALBEDO *= 1.+(.16*border-.21*piping)*close_detail;
+		NORMAL_MAP.xy+=vec2(.055,-.035)*close_detail*(border-piping);
+		ROUGHNESS=mix(ROUGHNESS,.76,close_detail*piping);
+		if (!FRONT_FACING) ALBEDO *= .40;
+		float threads = smoothstep(.05,.45,1.0-facing);
+		ROUGHNESS = mix(ROUGHNESS,.51,threads*.3);
+		RIM = .28 * threads;
+		RIM_TINT = .78;
+		AO = COLOR.r;
+		AO_LIGHT_AFFECT = 0.62;
 		ANISOTROPY_FLOW = vec2(0.0, 1.0);
 	} else if(visual_detail85>0.0){
 		vec2 weave_uv=UV*5.0;

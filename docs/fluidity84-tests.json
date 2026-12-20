@@ -43,7 +43,7 @@
       "repeated_ball_frames": 0
     }
   ],
-  "checks": 741,
+  "checks": 821,
   "failures": [],
   "online_maximum_visual_step_s": 0.00466666666666704,
   "online_previous_clock_rewinds": 39,
