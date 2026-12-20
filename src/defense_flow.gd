@@ -42,8 +42,8 @@ static func rise_time(time: float, contact: float, boost: float) -> float:
 
 static func rise_boost(variant: String) -> float:
 	match variant:
-		"dive_libero_side", "dive_libero_side_right", "dive_libero_slide": return .21
-		"dive_libero_floor", "dive_libero_sprint": return .32
+		"dive_libero_side", "dive_libero_side_right", "dive_libero_slide","dive_lateral","dive_lateral_right","dive_brake": return .21
+		"dive_rebound","dive_libero_floor", "dive_libero_sprint": return .32
 		_: return 0.
 
 static func remaining(time: float, finish: float, contact: float, boost: float) -> float:
@@ -111,6 +111,10 @@ func pass_motion(actor, clip, pose: Array[Transform3D], t: float, blend: float):
 	# A serve has a quiet platform and a prolonged finish. A driven ball
 	# loads one leg, then recoils toward the supporting hip.
 	var variant: String = actor.variant_names.get("receive", "")
+	var profiles:Dictionary=preload("res://src/rally_performances.gd").KEYS
+	if profiles.has(variant):variant=profiles[variant][0]
+	var strokes: Dictionary = preload("res://src/match_motion.gd").STROKES
+	if strokes.has(variant): variant = strokes[variant][0]
 	var side := 0.0
 	if "right" in variant:
 		side = -1.0

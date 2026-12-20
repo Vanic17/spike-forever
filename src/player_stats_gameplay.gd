@@ -69,5 +69,9 @@ static func block(incoming: Vector3,defender: int,strength: float,quality: float
 	if absf(edge)>.91 or strength<.55 or quality<.35: return original.solve(incoming,defender,strength,quality,edge,variation)
 	var stuff:=curve("block_stuff",value)
 	if roll<stuff: return original.solve(incoming,defender,1.0,1.0,edge*.4,variation)
-	if roll<stuff+float(settings().block_touch): return original.solve(incoming,defender,.5,quality,edge*.8,variation)
+	var touch_chance := float(settings().block_touch)
+	# Square but unsealed hands absorb more often than they spray outside.
+	# Contacts at the edge still retain a higher chance of a genuine tool.
+	touch_chance = lerpf(touch_chance + .19, touch_chance, smoothstep(.20,.90,absf(edge)))
+	if roll<stuff+touch_chance: return original.solve(incoming,defender,.5,quality,edge*.8,variation)
 	return original.solve(incoming,defender,.5,quality,(-1.05 if edge<0 else 1.05),variation)

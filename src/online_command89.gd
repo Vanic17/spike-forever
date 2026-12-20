@@ -28,7 +28,7 @@ static func valid(g,side: int,c: Dictionary) -> bool:
 	if c.get("owner",-1)!=owner:return false
 	match str(c.get("intent","none")):
 		"serve":return phase=="SERVE" and side==g.server
-		"receive":return phase=="RECEIVE" and side==g.possession and c.get("shot",-1)==g.shot_serial and absf(float(c.get("deadline",-1000))-g.receive_deadline)<.003 and not g.armed
+		"receive":return phase=="RECEIVE" and side==g.possession and c.get("shot",-1)==g.shot_serial and absf(float(c.get("deadline",-1000))-g.receive_deadline)<.003 and (not g.armed or g.can_retime_defense())
 		"set":return phase=="SET" and side==g.possession and c.get("shot",-1)==g.shot_serial and not g.armed
 		"attack":return phase in ["SET","ATTACK"] and side==g.possession and c.get("attack",-1)==g.wall_attack_id() and (phase!="SET" or g.armed)
 		"block":return side==g.wall_team() and g.human_wall() and c.get("attack",-1)==g.wall_attack_id()

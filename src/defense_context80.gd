@@ -9,6 +9,7 @@ static func candidates(game,index: int) -> Array:
 		if p.position.distance_to(stance)<=ordinary.seconds*game.Reference.run_speed()+.50:return []
 	var choices: Array=[]
 	var floor_variant := "dive_libero_floor" if preload("res://src/defense_read107.gd").chase(game,index) else "dive_pancake80"
+	if game.match_motion_enabled(): floor_variant=preload("res://src/rally_performances.gd").alternate(floor_variant,game.shot_serial)
 	for variant in [floor_variant,"dive_roll80","dive_roll_right80"]:
 		if not p.source_clips.has(variant):continue
 		var clip=p.source_clips[variant]
@@ -44,4 +45,4 @@ static func plan(game,index: int) -> Dictionary:
 	return {}
 static func pancake_active(game) -> bool:
 	var index: int=game.receiver if game.phase in ["RECEIVE","CPU_RECEIVE"] else (game.setter if game.phase in ["SET","CPU_SET"] else -1)
-	return index>=0 and game.dive_motions.has(index) and game.players[index].variant_names.get("dive","")in ["dive_pancake80","dive_libero_floor"]
+	return index>=0 and game.dive_motions.has(index) and game.players[index].variant_names.get("dive","")in ["dive_pancake80","dive_libero_floor","dive_rebound"]

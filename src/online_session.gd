@@ -5,7 +5,9 @@ const Code=preload("res://src/room_code.gd")
 const State=preload("res://src/online_state.gd")
 # New stroke names, commands and second-touch state require matching peers.
 # Reject incompatible dictionaries before decoding compact clip IDs.
-const PROTOCOL="SF0102-DB108"
+# Packed snapshots share numeric animation IDs. A client with the old
+# catalog would decode the same number as a different pose.
+const PROTOCOL="SF0104-RALLY-RECOVERY"
 const Commands89=preload("res://src/online_command89.gd")
 const PORT=26761
 var game

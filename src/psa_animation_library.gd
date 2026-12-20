@@ -6,6 +6,7 @@ const FORMAT_VERSION := 2
 const LIBRARY_PATH := "res://assets/active/native_all.res"
 static var cached: AnimationLibrary
 static var cached_signature := ""
+static var cached_bank: Dictionary = {}
 
 static func make_animation(clip, sample: Callable) -> Animation:
 	var animation := Animation.new()
@@ -46,7 +47,9 @@ static func signature(bank: Dictionary) -> String:
 	return str(hash(parts))
 
 static func build(bank: Dictionary, sampler: Callable) -> AnimationLibrary:
+	if cached != null and is_same(bank,cached_bank): return cached
 	var bank_signature := signature(bank)
+	cached_bank = bank
 	if cached != null and cached_signature == bank_signature: return cached
 	# The converter tool writes this resource once. Loading immutable clips is
 	# substantially cheaper than rebuilding all native clips at match start.

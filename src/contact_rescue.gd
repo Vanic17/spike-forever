@@ -90,13 +90,15 @@ static func forecast(player, clip, stance: Vector3, yaw: float, begin: float, se
 static func commit(game, plan: Dictionary, second_touch: bool = false) -> void:
 	var index: int=plan.index
 	var player=game.players[index]
-	player.select_variant("dive",plan.variant)
+	var chosen:String=plan.variant
+	if game.match_motion_enabled(): chosen=preload("res://src/rally_performances.gd").alternate(chosen,game.shot_serial)
+	player.select_variant("dive",chosen)
 	player.dive_yaw=plan.yaw
 	game.dive_motions[index]={"origin":player.position,"stance":plan.stance,"start_time":plan.begin,"source_time":plan.begin,"duration":plan.seconds,"elapsed":0.0,"yaw":plan.yaw,"initial_yaw":player.rotation.y,"action":"dive","committed":plan.begin>=0,"second_touch":second_touch}
 	if plan.begin>=0: player.prepare_contact("dive",plan.seconds)
 	game.flight_target=plan.point; game.flight_left=plan.seconds
 	game.contact_navigation.reset()
-	game.log_rally_event("second_touch_one_hand" if second_touch else "low_save_plan",{"actor":index,"variant":plan.variant,"seconds":plan.seconds})
+	game.log_rally_event("second_touch_one_hand" if second_touch else "low_save_plan",{"actor":index,"variant":chosen,"seconds":plan.seconds})
 
 static func try_second_touch(game) -> bool:
 	if game.setter_spike or game.setter_disguise:return false

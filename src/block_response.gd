@@ -14,14 +14,16 @@ static func solve(incoming: Vector3, defender: int, strength: float, quality: fl
 	# Hitting an outside fingertip is not a sealed wall, even with a good
 	# jump: retain the tool/deflection instead of turning it into a stuff.
 	seal*=1.0-.28*smoothstep(.45,1.10,absf(edge))
-	if absf(edge)>0.91 and seal<0.88:
+	var outside := absf(edge)
+	var steers_out := outside > 1.10 or variation.z > -.32
+	if outside > .91 and seal < .88 and steers_out:
 		var lift:=lerpf(1.4,7.5,clampf(variation.y,0,1))
 		return {"kind":"block_tool","velocity":Vector3(incoming.x*0.55+signf(edge)*lerpf(3.0,8.5,clampf(absf(edge),0,1))+variation.x*1.4,incoming.y*0.25+lift,incoming.z*lerpf(.42,.78,absf(variation.z))),"seal":seal}
 	if seal>=0.74:
 		# Pressed hands remove forward momentum and drive the ball down
 		# close to the net. A flatter, deep rebound was an easy CPU dig.
 		return {"kind":"stuff_block","velocity":Vector3(incoming.x*.16+variation.x*1.1,-maxf(8.5,absf(incoming.z)*lerpf(.54,.74,seal)),outward*clampf(absf(incoming.z)*.16+variation.z*1.2,2.8,6.5)),"seal":seal}
-	if absf(edge)>.84:
+	if absf(edge)>.72 or seal<.53 and variation.z<-.15:
 		# Marginal contacts just inside the outside fingertip can cushion the
 		# attack into the blocking team's court instead of always flying out.
 		# Preserve genuine edge tools and let the normal physics decide the point.
@@ -34,8 +36,11 @@ static func solve(incoming: Vector3, defender: int, strength: float, quality: fl
 	velocity.y+=lerpf(2.4,0.5,seal)
 	velocity.x+=variation.x*2.2
 	var detail:="cushion"
-	if variation.y>.58:
-		velocity.y=maxf(velocity.y,lerpf(4.5,8.5,variation.y)); detail="high_recycle"
+	if variation.y>.32:
+		velocity.y=maxf(velocity.y,lerpf(3.4,6.6,variation.y))
+		velocity.z=outward*clampf(absf(velocity.z),2.5,5.3)
+		velocity.x=clampf(velocity.x,-1.85,1.85)
+		detail="high_recycle"
 	elif variation.y<-.45:
 		velocity.y=minf(velocity.y,-lerpf(1.5,4.0,absf(variation.y))); detail="low_dribble"
 	elif variation.z>.45:

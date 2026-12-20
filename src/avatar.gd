@@ -87,6 +87,8 @@ var steering_target := Vector3.ZERO
 var steering_ready := false
 var locomotion_action := "idle"
 var foot_anchors := [Vector3.ZERO, Vector3.ZERO]
+var brake_weight:=0.
+var brake_side:=0.
 var foot_planted := [false, false]
 var foot_corrections := 0
 var body_lean := Vector2.ZERO
@@ -134,6 +136,12 @@ func setup(bank: Dictionary, side: int, jersey: int, models: Dictionary = {}) ->
 	clips = bank.duplicate()
 	for action in ["idle","ready","relaxed","block_ready","run","walk","backwalk","backpedal","shuffle_left","shuffle_right","cross_left","cross_right"]:
 		var variant := AnimationExpansion.stance_or_gait(action,side,jersey)
+		if MotionPrototypes.enabled:
+			var gait:String = action+"_cover"
+			if action=="run": gait="run_drive" if (jersey+side)%2==0 else "run_scan"
+			if action=="ready": gait="ready_split"
+			if action=="walk": gait="walk_reset"
+			if source_clips.has(gait) and (action=="run" or (jersey+side)%3!=0): variant=gait
 		if source_clips.has(variant):
 			clips[action]=source_clips[variant]
 			variant_names[action]=variant
@@ -313,10 +321,15 @@ func start_blend() -> void:
 			blend_rotation_offsets.append(first.basis.get_rotation_quaternion().inverse()*visible.basis.get_rotation_quaternion())
 			blend_position_offsets.append(visible.origin-first.origin)
 
-func prepare_contact(action: String, remaining: float) -> void:
+func prepare_contact(action: String, remaining: float, contact_only: bool = false) -> void:
 	if not clips.has(action): return
 	if clip_name != action:
 		start_blend()
+		# End the incoming blend before contact instead of cancelling a
+		# partially blended pose on the frame the ball arrives.
+		if blend_left>0. and MotionPrototypes.Rally.KEYS.has(native_clip_name(action)):
+			blend_duration=minf(blend_duration,maxf(.016,remaining*.88))
+			blend_left=blend_duration
 	clip_name = action
 	looping = false
 	animation_speed = 1.15-0.25*smoothstep(0.2,0.4,remaining) if action=="attack" else 1.15
@@ -328,7 +341,7 @@ func prepare_contact(action: String, remaining: float) -> void:
 	contact_scheduled = true
 	if remaining <= 0:
 		blend_left = 0
-		apply_pose(0)
+		apply_pose(0,contact_only)
 
 func preparation_lead(action: String, requested: float) -> float:
 	# Do not hold frame zero while waiting for the source clip to catch up.
@@ -365,7 +378,7 @@ func contact_local(action: String) -> Vector3:
 	if not clips.has(action):
 		return Vector3(0, {"receive":1.15,"recovery":0.65,"dive":0.65,"dump":2.5,"set":2.4,"fast_set":2.4,"attack":3.25,"block":3.1,"float":2.8,"power":3.2}.get(action,1.2), 0.4)*height_scale90
 	var result: Vector3=clips[action].contact_offset
-	if preload("res://src/player_pose95.gd").jumping(native_clip_name(action)):
+	if action=="power" or preload("res://src/player_pose95.gd").jumping(native_clip_name(action)):
 		result.y+=preload("res://src/player_pose95.gd").contact_correction(self,action)
 	if left_handed and (action in ["attack","power","float","dump","serve_idle"] or native_clip_name(action)=="set_first96") and not triangle_second98(action): result.x=-result.x
 	return result*height_scale90
@@ -476,6 +489,9 @@ func locomotion(speed: float, dt: float) -> void:
 		if gait_change_age<min_stride and looping and clip_name in ["walk","run","shuffle_left","shuffle_right","cross_left","cross_right","backwalk","backpedal"] and action!=clip_name: action=clip_name
 		var playback := clampf(speed / (clips[action].travel_speed*height_scale90), 0.25, 2.2)
 		if clip_name != action:
+			if action=="run" and MotionPrototypes.enabled and source_clips.has("run_drive"):
+				# Choose once per run. Do not restart the cycle near the threshold.
+				select_variant("run","run_drive" if speed>3.65 or ready_stance else "run_scan")
 			var next_time := match_gait_time(action)
 			play(action, playback, true)
 			animation_time = next_time
@@ -483,7 +499,9 @@ func locomotion(speed: float, dt: float) -> void:
 		else: animation_speed = lerpf(animation_speed,playback,1.0-exp(-dt*14.0))
 
 func pin_approach104() -> bool:
-	return variant_names.get("attack","") in ["attack_pin_left","attack_pin_right","attack_reference78","attack_reference_right78","attack_middle_style80","attack_middle_style_right80"]
+	var name: String = variant_names.get("attack","")
+	if name.begins_with("attack_match_pin_") or name.begins_with("attack_match_opposite_") or name=="attack_match_back_right": return true
+	return name in ["attack_pin_left","attack_pin_right","attack_reference78","attack_reference_right78","attack_middle_style80","attack_middle_style_right80"]
 
 func choose_gait(speed: float, previous: String) -> String:
 	# A regrouping athlete walks upright; defensive cross/back steps contain
@@ -502,7 +520,9 @@ func choose_gait(speed: float, previous: String) -> String:
 		# Source labels refer to the athlete facing +Z: L travels +X, R -X.
 		action="shuffle_right" if local_velocity.x<0 else "shuffle_left"
 		var crossing := "cross_right" if local_velocity.x<0 else "cross_left"
-		if speed > (2.35 if previous.begins_with("cross_") else 3.0) and clips.has(crossing): action=crossing
+		var crossing_speed:=2.35 if previous.begins_with("cross_") else 3.0
+		if ready_stance: crossing_speed-=.32
+		if speed>crossing_speed and brake_weight<.42 and clips.has(crossing): action=crossing
 	elif local_velocity.z<(-0.10 if previous in ["backwalk","backpedal"] else -0.30) and clips.has("backpedal"):
 		action="backwalk" if walking and clips.has("backwalk") else "backpedal"
 	if block_ready_stance and action in ["shuffle_left","shuffle_right"] and clips.has("wall_"+action): return "wall_"+action
@@ -703,7 +723,7 @@ func ensure_native_tree() -> void:
 	add_child(pose_tree)
 	pose_tree.setup(source_clips, func(name: String,time: float,loop: bool): return psa_normalized_pose("source:"+name,time,loop))
 
-func apply_pose(_dt: float) -> void:
+func apply_pose(_dt: float, contact_only: bool = false) -> void:
 	if not skeleton or not clips.has(clip_name): return
 	if native_animation_enabled: ensure_native_tree()
 	if pose_tree != null: pose_tree.begin_pose()
@@ -816,6 +836,20 @@ func apply_pose(_dt: float) -> void:
 			var hip: int = clip.names.find("Hips")
 			if hip >= 0: rotate_subtree(normalized, hip, Basis(Vector3.FORWARD, body_lean.x) * Basis(Vector3.RIGHT, body_lean.y), clip.parents)
 		defense_flow.animate(self, clip, normalized, _dt, local_travel)
+		var stop_force:=maxf(0.,-velocity.normalized().dot(acceleration))
+		var brake_goal:=smoothstep(4.,17.,stop_force)*smoothstep(.5,2.,velocity.length()) if looping and not post_point else 0.
+		brake_weight=lerpf(brake_weight,brake_goal,1.-exp(-_dt*18.))
+		if brake_goal>.1:
+			brake_side=lerpf(brake_side,clampf(local_travel.x/1.6,-1.,1.),1.-exp(-_dt*20.))
+		if looping and brake_weight>.01:
+			var hips:int=clip.names.find("Hips")
+			if hips>=0:
+				var settle:=Vector3(.026*brake_side,-.047,0.)*brake_weight
+				for bone in subtree_indices[hips]:
+					normalized[bone].origin+=settle
+			var torso:int=clip.names.find("Spine1")
+			if torso>=0:
+				rotate_subtree(normalized,torso,Basis(Vector3.BACK,.12*brake_weight*brake_side),clip.parents)
 		plant_feet(normalized, clip, _dt)
 		var head: int = clip.names.find("Head")
 		if head >= 0:
@@ -842,13 +876,20 @@ func apply_pose(_dt: float) -> void:
 		elif native_clip_name(clip_name)=="set_first96" and reach_action in ["set","fast_set"]:
 			solve_arm(normalized,"Left" if left_handed else "Right",point-Vector3(0,.13,0),clip.parents)
 		elif reach_action in ["receive", "set", "fast_set"] or (reach_action=="dump" and native_clip_name(clip_name)=="set_disguise81"):
-			var grip: float=.055 if native_clip_name(clip_name) in ["receive_platform80","receive_braced80","receive_knee80","receive_knee_right80"] else .105
+			var receive_variant := native_clip_name(clip_name)
+			if MotionPrototypes.Rally.KEYS.has(receive_variant):
+				receive_variant=MotionPrototypes.Rally.KEYS[receive_variant][0]
+			if MotionPrototypes.MatchMotion.STROKES.has(receive_variant):
+				receive_variant = MotionPrototypes.MatchMotion.STROKES[receive_variant][0]
+			var grip: float=.055 if receive_variant in ["receive_platform80","receive_braced80","receive_knee80","receive_knee_right80"] else .105
+			if native_clip_name(clip_name) in ["receive_broken_clasp","receive_broken_chest","receive_broken_fists"]:
+				grip=.038
 			solve_arm(normalized, "Left", point + Vector3(grip, -0.07, 0), clip.parents)
 			solve_arm(normalized, "Right", point + Vector3(-grip, -0.07, 0), clip.parents)
 		else:
 			var left_arm: bool=(not left_handed) if reach_action=="dump" else (left_handed and reach_action in ["attack","power","float"])
 			if triangle_second98(reach_action):left_arm=variant_names.dump=="dump_down96"
-			var pancake: bool=native_clip_name(clip_name) in ["dive_pancake80","dive_libero_floor"]
+			var pancake: bool=native_clip_name(clip_name) in ["dive_pancake80","dive_libero_floor","dive_rebound"]
 			var palm: int=clip.names.find("RightHand")
 			var palm_basis: Basis=normalized[palm].basis if palm>=0 else Basis.IDENTITY
 			var second_hand98: int=clip.names.find("LeftHand" if left_arm else "RightHand") if triangle_second98(reach_action) else -1
@@ -866,18 +907,13 @@ func apply_pose(_dt: float) -> void:
 			var pivot: Vector3 = normalized[shoulder].origin
 			var arm: Vector3 = normalized[hand].origin - pivot
 			var turn := Basis(Quaternion(arm.normalized(), (arm + delta).normalized()))
-			for j in normalized.size():
-				var ancestor := j
-				var descendant := false
-				for hop in 16:
-					if ancestor == shoulder:
-						descendant = true
-						break
-					if ancestor <= 0 or ancestor >= clip.parents.size(): break
-					ancestor = clip.parents[ancestor]
-				if descendant:
-					normalized[j].origin = pivot + turn * (normalized[j].origin - pivot)
-					normalized[j].basis = turn * normalized[j].basis
+			rotate_subtree(normalized, shoulder, turn, clip.parents)
+	if contact_only:
+		# Physics reads wrists and palms without changing the displayed rig
+		# or resetting the filters that smooth the next drawn frame.
+		last_pose = normalized
+		native_pose_pass = false
+		return
 	preload("res://src/player_pose95.gd").neutral_face(self,normalized)
 	last_pose = normalized
 	if post_point and _dt>0 and (looping or contact_recovery_remaining()<=0):
@@ -933,7 +969,7 @@ func raw_normalized_pose(name: String, time: float, loop: bool) -> Array[Transfo
 	if native_animation_enabled and pose_tree != null and pose_tree.initialized and pose_tree.library.has_animation(native_name):
 		result=pose_tree.sample(native_name, time, loop)
 	else: result=psa_normalized_pose(name, time, loop)
-	if left_handed and native_name not in ["dump_back96","dump_down96","dump_forward96"] and (native_name.begins_with("attack") or native_name.begins_with("dump") or native_name in ["power","float","serve_idle","set_first96","approach105"]):
+	if left_handed and native_name not in ["dump_back96","dump_down96","dump_forward96"] and (native_name.begins_with("attack") or native_name.begins_with("dump") or native_name.begins_with("power_") or native_name.begins_with("float_") or native_name in ["power","float","serve_idle","set_first96","approach105"]):
 		if mirror_bones.is_empty():
 			for bone in clips.idle.names:
 				var opposite: String=bone.replace("Left","@SIDE@").replace("Right","Left").replace("@SIDE@","Right")
@@ -1054,13 +1090,15 @@ func plant_feet(pose: Array[Transform3D], clip, _dt: float) -> void:
 		if hip < 0 or knee < 0 or foot < 0 or toe < 0: continue
 		var world := pose_world84() * pose[foot].origin
 		var low: bool = pose[toe].origin.y < (.116 if foot_planted[side_index] else .094)
+		var outside:=brake_weight>.18 and looping and (brake_side>.2 if side_index==0 else brake_side<-.2)
+		if outside and pose[toe].origin.y<.12: low=true
 		var support: bool = low and not jumping and clip_name not in ["dive","recovery"]
 		if not support or (foot_planted[side_index] and world.distance_to(foot_anchors[side_index])>0.22): foot_planted[side_index]=false
 		if support and not foot_planted[side_index] and foot_weights[side_index]<0.02:
 			foot_anchors[side_index] = world
 			foot_anchors[side_index].y += (0.055 - pose[toe].origin.y)*height_scale90
 			foot_planted[side_index] = true
-		foot_weights[side_index]=move_toward(foot_weights[side_index],1.0 if foot_planted[side_index] else 0.0,_dt*(9.0 if foot_planted[side_index] else 14.0))
+		foot_weights[side_index]=move_toward(foot_weights[side_index],1.0 if foot_planted[side_index] else 0.0,_dt*((21. if outside else 9.) if foot_planted[side_index] else 14.))
 		if foot_weights[side_index]<0.001: continue
 		var goal: Vector3 = pose_world84().affine_inverse() * foot_anchors[side_index]
 		# Fade ankle anchoring in and out. Releasing a planted foot used to drop

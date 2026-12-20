@@ -8,13 +8,17 @@ const Dive = preload("res://src/dive_motion41.gd")
 const Attack = preload("res://src/attack_motion41.gd")
 const NAMES := ["dive_authored41", "attack_adaptive41", "dump_push54", "receive_front75", "receive_left75", "receive_right75", "dive_hand75", "receive_low76", "receive_low_right76", "receive_slide77", "receive_slide_right77", "dive_slide77", "dive_slide_right77", "defense_miss77", "defense_miss_right77", "attack_reference78", "attack_reference_right78", "attack_middle79", "receive_platform80", "receive_braced80", "receive_knee80", "receive_knee_right80", "dive_platform80", "dive_roll80", "dive_roll_right80", "dive_pancake80", "attack_middle_style80", "attack_middle_style_right80", "set_disguise81", "attack_wrist94", "attack_shorttip96", "attack_cut96", "set_first96", "dump_back96", "dump_down96", "dump_forward96", "dive_libero_sprint", "dive_libero_side", "dive_libero_side_right", "dive_libero_slide", "dive_libero_floor", "block_press112", "block_left112", "block_right112"]
 const AUTHORS := [Dive, Attack, preload("res://src/dump_motion54.gd"),preload("res://src/defense_front75.gd"),preload("res://src/defense_left75.gd"),preload("res://src/defense_right75.gd"),preload("res://src/defense_hand75.gd"),preload("res://src/defense_low76.gd"),preload("res://src/defense_low_right76.gd"),preload("res://src/defense_slide77.gd"),preload("res://src/defense_slide_right77.gd"),preload("res://src/defense_dive77.gd"),preload("res://src/defense_dive_right77.gd"),preload("res://src/defense_miss77.gd"),preload("res://src/defense_miss_right77.gd"),preload("res://src/attack_reference78.gd"),preload("res://src/attack_reference_right78.gd"),preload("res://src/attack_middle79.gd"),preload("res://src/defense_platform80.gd"),preload("res://src/defense_braced80.gd"),preload("res://src/defense_knee80.gd"),preload("res://src/defense_knee_right80.gd"),preload("res://src/defense_dive_platform80.gd"),preload("res://src/defense_roll80.gd"),preload("res://src/defense_roll_right80.gd"),preload("res://src/defense_pancake80.gd"),preload("res://src/attack_middle_style80.gd"),preload("res://src/attack_middle_style_right80.gd"),preload("res://src/set_disguise_motion81.gd"),preload("res://src/tip_motion94.gd"), preload("res://src/tip_short96.gd"), preload("res://src/attack_cut96.gd"), preload("res://src/set_first96.gd"), preload("res://src/dump_back96.gd"), preload("res://src/dump_down96.gd"), preload("res://src/dump_forward96.gd"), preload("res://src/libero_sprint_dive.gd"), preload("res://src/libero_side_save.gd"), preload("res://src/libero_side_save_right.gd"), preload("res://src/libero_low_slide.gd"), preload("res://src/libero_floor_save.gd"), preload("res://src/block_press112.gd"), preload("res://src/block_left112.gd"), preload("res://src/block_right112.gd")]
+const MatchMotion = preload("res://src/match_motion.gd")
 const APPROACH_NAME := "approach105"
 const LIBRARY_PATH := "res://assets/active/native_motion107.res"
-const FORMAT := 15
+const Rally = preload("res://src/rally_performances.gd")
+const FORMAT := 17
 static var enabled := not "--motion-original" in OS.get_cmdline_user_args()
 static var generated: Dictionary = {}
 static var combined: AnimationLibrary
 static var combined_signature := ""
+static var combined_bank: Dictionary = {}
+static var combined_base: AnimationLibrary
 
 static func register(bank: Dictionary) -> void:
 	for i in NAMES.size():
@@ -23,6 +27,18 @@ static func register(bank: Dictionary) -> void:
 		if not bank.has(author.SOURCE): continue
 		if not generated.has(name): generated[name] = author_clip(bank[author.SOURCE], author, name)
 		bank[name] = generated[name]
+	for label in MatchMotion.STROKES:
+		var source: String = MatchMotion.STROKES[label][0]
+		if not bank.has(source): continue
+		if not generated.has(label):
+			generated[label] = author_clip(bank[source], MatchMotion, label)
+		bank[label] = generated[label]
+	for label in Rally.KEYS:
+		var source: String = Rally.KEYS[label][0]
+		if not bank.has(source): continue
+		if not generated.has(label):
+			generated[label] = author_clip(bank[source],Rally,label)
+		bank[label] = generated[label]
 	if bank.has("run"):
 		if not generated.has(APPROACH_NAME):generated[APPROACH_NAME]=author_clip(bank.run,preload("res://src/approach105.gd"),APPROACH_NAME)
 		bank[APPROACH_NAME]=generated[APPROACH_NAME]
@@ -53,7 +69,12 @@ static func author_clip(base, author, label: String):
 		var pose: Array[Transform3D] = normalized(base, mapped)
 		if label in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_libero_slide"] and time>clip.contact_time+.14:
 			pose=preload("res://src/defense_dive77.gd").recovery_pose(pose,normalized(base,clip.contact_time+.14),normalized(base,clip.duration-.025),clip.names,clip.parents,time,clip.contact_time,clip.duration)
-		pose = author.shape(pose, clip.names, clip.parents, time, clip.contact_time, clip.duration)
+		if author == Rally:
+			pose = Rally.shape(pose,clip.names,clip.parents,time,clip.contact_time,clip.duration,label)
+		elif author == MatchMotion:
+			pose = MatchMotion.shape(pose, clip.names, clip.parents, time, clip.contact_time, clip.duration, label)
+		else:
+			pose = author.shape(pose, clip.names, clip.parents, time, clip.contact_time, clip.duration)
 		# Restore source coordinates before storing local ActorX channels. The
 		# root travel remains EXACTLY the original and is owned by main.gd.
 		var original_root: Vector3 = base.pose(time, false)[0].origin
@@ -99,7 +120,7 @@ static func author_clip(base, author, label: String):
 
 static func signature(bank: Dictionary) -> String:
 	var parts: Array = [FORMAT]
-	for name in NAMES+[APPROACH_NAME]:
+	for name in NAMES+[APPROACH_NAME]+MatchMotion.STROKES.keys()+Rally.KEYS.keys():
 		if bank.has(name):
 			var clip = bank[name]
 			parts.append([name, clip.source, hash(clip.positions), hash(clip.rotations), clip.contact_time, clip.jump_boost,clip.contact_offset])
@@ -111,7 +132,7 @@ static func supplement(bank: Dictionary) -> AnimationLibrary:
 		var saved = ResourceLoader.load(LIBRARY_PATH, "AnimationLibrary")
 		if saved is AnimationLibrary and saved.get_meta("motion_signature", "") == stamp: return saved
 	var library := AnimationLibrary.new()
-	for name in NAMES+[APPROACH_NAME]:
+	for name in NAMES+[APPROACH_NAME]+MatchMotion.STROKES.keys()+Rally.KEYS.keys():
 		if bank.has(name):
 			library.add_animation(name, Converter.make_animation(bank[name], func(time: float): return normalized(bank[name], time)))
 	library.set_meta("motion_signature", stamp)
@@ -119,7 +140,11 @@ static func supplement(bank: Dictionary) -> AnimationLibrary:
 
 static func with_supplement(base: AnimationLibrary, bank: Dictionary) -> AnimationLibrary:
 	if not bank.has(NAMES[0]) and not bank.has(NAMES[1]): return base
+	# All actors constructed for a match share this immutable source bank.
+	if combined != null and is_same(bank,combined_bank) and base == combined_base: return combined
 	var stamp := str(base.get_instance_id()) + ":" + signature(bank)
+	combined_bank = bank
+	combined_base = base
 	if combined != null and stamp == combined_signature: return combined
 	var library := AnimationLibrary.new()
 	for name in base.get_animation_list(): library.add_animation(name, base.get_animation(name))

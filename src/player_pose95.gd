@@ -1,5 +1,6 @@
 extends RefCounted
 ## One presentation correction, shared by sampled poses and contact planning.
+const MatchMotion = preload("res://src/match_motion.gd")
 const CROWN_TARGET=2.64
 const CROWN=.12
 const STANDING_HEAD=1.774563
@@ -10,18 +11,26 @@ static func jumping(name: String) -> bool:
 	return name.begins_with("attack") or name=="block" or name.begins_with("block_v") or name=="power"
 static func correction(actor,name: String,pose: Array[Transform3D]) -> float:
 	var native: String=actor.native_clip_name(name)
+	var keys:Dictionary=preload("res://src/rally_performances.gd").KEYS
+	if keys.has(native): native=keys[native][0]
 	if not jumping(native):return 0.0
-	var clip=actor.source_clips.get(native,actor.clips.get(name))
+	# Match attacks use the same jump arc and support as their source.
+	# Share the peak across variants to avoid several full-rig seeks the
+	# first time each performance is selected during a rally.
+	var peak_clip := native
+	if MatchMotion.STROKES.has(native):
+		peak_clip = MatchMotion.STROKES[native][0]
+	var clip=actor.source_clips.get(peak_clip,actor.clips.get(name))
 	if clip==null:return 0.0
 	var head: int=clip.names.find("Head")
 	if head<0:return 0.0
-	if not peaks.has(native):
+	if not peaks.has(peak_clip):
 		var peak:=STANDING_HEAD
 		for step in 25:
-			var sample: Array[Transform3D]=actor.raw_normalized_pose(name,clip.duration*float(step)/24.0,false)
+			var sample: Array[Transform3D]=actor.raw_normalized_pose("source:"+peak_clip,clip.duration*float(step)/24.0,false)
 			peak=maxf(peak,sample[head].origin.y)
-		peaks[native]=peak
-	var peak: float=peaks[native]
+		peaks[peak_clip]=peak
+	var peak: float=peaks[peak_clip]
 	var airborne:=clampf((pose[head].origin.y-STANDING_HEAD)/maxf(.1,peak-STANDING_HEAD),0,1)
 	return (CROWN_TARGET/actor.height_scale90-CROWN-peak)*airborne
 static func contact_correction(actor,name: String) -> float:
