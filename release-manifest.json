@@ -1,8 +1,8 @@
 {
-    "version":  "0.104.0",
+    "version":  "0.104.1",
     "files":  {
                   "project.godot":  "25afa729a3d04eeae1ee12ba2cf2a9f682223a74ba7fa97ba34a6a01a990ec13",
-                  "version.json":  "cbc8395faacdd313176f28cf1b3c8afd7065ae9f5782a7974ff3b1104c3d6fc0",
+                  "version.json":  "89c7631126c04c558ce05b8ee4c4d0e1bfea83751b642d92d306e5e1d5a8ca3a",
                   "README.md":  "daaf178b2a6c1f2c8fbe3fcc86a370161b8c9d37cf0a2b28fc770db11fcb94ab",
                   "controls.cfg":  "4473e64c011b7010181d42b544ccdd1a4aa96c8a7999fdefeef5d06b38980d91",
                   "Avvia Spike Forever.cmd":  "b03e1cd604f80082f87190f6f19abe02a656e0964921090c2a478b5d74e993ef",
@@ -1388,7 +1388,7 @@
                   "src/sideline_pose.gd":  "08e93b28e5225c77d78942344f0a3f29f2479fdf26b3ed658bacb9dbb1ac33ae",
                   "src/sole_occlusion.gd":  "8347ce4ad38470849a288dd8263b25dfc3ab82ed5e8def98e11d5d4972589b97",
                   "src/sole_occlusion.gdshader":  "9b40cfa9acbca2531a8d8b17e386d7b3c8911c008bfeebc9f8e3a7394b3aa43a",
-                  "src/source_assets.gd":  "e9fa32a4d085b585187de7b6fdfd56870ac6b32d6ee1bcdc1894c3dcb1569960",
+                  "src/source_assets.gd":  "619d39114161e9572f8f0047d8771e6073921a08330722e607bcc4de3956368a",
                   "src/spectator_variants86.gd":  "9f04b70766e6e7e2cdbdb0144145d4196b6e95657b90f13fa876a288bedc9cb8",
                   "src/sponsor_displays.gd":  "5e406b57af215bc2f26ff93c3f5a83b9d032ec66777589a030a76bf4fceb2cff",
                   "src/stadium_fidelity89.gd":  "3ab1ee3737914755df2ea0632889895a438565d11143089abd3ec93398b4e65a",
@@ -2183,6 +2183,7 @@
                   "assets/art/players112/Right_sock0.res":  "f6ae6a08396ad3f5c381266d50671a8728f9a50dd46c8b17f6523de814311cd5",
                   "assets/art/players112/Right_sock1.res":  "e2a4b9c264f8c66927295e853bec6d54316878aea89a32847eb366a0af6de5a2",
                   "assets/art/players112/Right_sock2.res":  "775207b4fc87f265ff6df40762c2b7f9b7bf83e53871f674b676c0d047bebbea",
+                  "assets/art/players112/scan_albedo91.png":  "a91ea3f0ee12f1735c97b43ca2bdc9e8713163926206f3e8145c45b173af1d53",
                   "assets/art/players112/skin112.res":  "732b0b96a6d6514c2fadc6e31654caa25ded71f178149ce1230598ba6bd15039",
                   "assets/art/players112/stubble.res":  "cfe539333d8d39657399a2b3e114e1c24003500bea27231a39c553a1e4010a92",
                   "assets/art/players112/stubble0.res":  "4a1a57fe30fdb0ad86224123b28d3abb335b27f67fef4771e1105fa8d44beb87",

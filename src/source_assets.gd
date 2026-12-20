@@ -14,6 +14,8 @@ static func initialize() -> void:
 	if not files.is_empty(): return
 	for path in ["res://assets/art", "res://assets/arena_source"]:
 		scan(path)
+	# The runtime portrait must take precedence over offline art studies.
+	files["scan_albedo91.png"] = "res://assets/art/players112/scan_albedo91.png"
 
 static func texture(name: String) -> Texture2D:
 	initialize()

@@ -279,6 +279,7 @@ if(!$SourceOnly){$files+='tools/godot/Godot_v4.5.1-stable_win64.exe'}
 # Developer captures remain local. The runtime package carries the game,
 # test reports and release notes without the image archive.
 $files=@($files | Where-Object { $_ -notmatch '^docs/.*\.(png|jpe?g)$' } | Select-Object -Unique)
+if('assets/art/players112/scan_albedo91.png' -notin $files){throw 'Missing runtime face albedo texture from release'}
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zipPath=Join-Path $destination 'SpikeForever-Windows.zip'
