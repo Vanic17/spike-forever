@@ -14,6 +14,7 @@ var previous_target: Array[Quaternion] = []
 var angular_velocity := PackedVector3Array()
 var displayed: Array[Quaternion] = []
 var response := PackedFloat32Array()
+var transition_duration := .205
 var transition_age := 0.0
 var last_clip := ""
 var last_time := 0.0
@@ -67,8 +68,16 @@ func filter(actor, clip, pose: Array[Transform3D], dt: float) -> Array[Transform
 	# Continuous critically damped tracking in the target tangent space.
 	# Treat adjacent animation samples as a ramp. At an actual clip cut
 	# carry the previous angular velocity, never the delta across the cut.
-	if switched:transition_age=0.
-	var transition:=smoothstep(.015,.205,transition_age)
+	if switched:
+		transition_age=0.
+		transition_duration=.205
+		if last_clip in ["dive","recovery","receive"] and actor.looping:
+			transition_duration=.145
+		elif last_clip=="block":
+			transition_duration=.255
+		elif actor.clip_name=="attack":
+			transition_duration=clampf(clip.contact_time-actor.animation_time-.105,.085,.19)
+	var transition:=smoothstep(.015,transition_duration,transition_age)
 	transition_age+=dt
 	var inv_dt:=1./maxf(dt,.00001)
 	var result:=pose.duplicate()

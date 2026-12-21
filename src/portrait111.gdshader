@@ -12,6 +12,19 @@ instance uniform float reaction = 0.0;
 uniform float hair_density;
 uniform float buzz;
 uniform vec4 stubble : source_color;
+instance uniform vec3 neck_pose;
+void vertex() {
+	float height=UV2.y;
+	float band=smoothstep(1.55,1.598,height)*(1.-smoothstep(1.623,1.66,height));
+	float radius=abs(NORMAL.x);
+	float front=smoothstep(-.1,.8,NORMAL.z);
+	float muscle=exp(-pow(abs(radius-.47-3.1*(height-1.58))*5.,2.));
+	float compression=clamp(neck_pose.y+.6*neck_pose.z,0.,1.);
+	float turn=clamp(-neck_pose.x*NORMAL.x,-1.,1.);
+	float relief=.0038*muscle*(1.+turn)-.0018*front;
+	relief+=.005*compression*(radius-.55*front)+.004*abs(turn);
+	VERTEX+=NORMAL*band*relief;
+}
 void fragment() {
 	vec3 base = texture(diffuse_map,UV).rgb;
 	vec3 grain = texture(normal_map,UV).rgb;
@@ -34,16 +47,18 @@ void fragment() {
 	float fold_line = 215.*(UV2.y-1.6)+1.4*cos(4.4*neck_uv.x);
 	float cord = abs(neck_uv.x-.5)-.082-.19*(UV2.y-1.6);
 	float tendon = exp(-pow(abs(cord)*39.,2.));
-	vec3 neck = mix(vec3(.415,.213,.141),textureLod(diffuse_map,UV,4.).rgb,.15);
+	vec3 neck = mix(vec3(.535,.279,.192),textureLod(diffuse_map,vec2(.55,.414),3.).rgb,.24);
+	neck *= 1.+.11*(texture(dermis,neck_uv*1.6).b-.5);
 	neck *= 1.+(.35*(neck_detail.b-.52)+.12*tendon+.022*cos(fold_line))*neck_mask;
 	grain.xy = mix(grain.xy,vec2(.5,.5+.033*sin(fold_line))+.55*(neck_detail.xy-.5),neck_mask);
-	vec3 skin = mix(neck,base*vec3(1.10,1.03,1.01),COLOR.b*(1.-neck_mask*.91));
+	grain.xy = mix(vec2(.5)+(neck_detail.xy-.5)*.39,grain.xy,smoothstep(1.609,1.634,UV2.y));
+	vec3 skin = mix(neck,base*vec3(1.10,1.03,1.01),smoothstep(1.609,1.676,UV2.y));
 	// Subtle vascular colour around the cheeks and ears. Skin variation
 	// uses the authored pore map, fixed in UV space through expressions.
 	float cheek = 1.-smoothstep(.005,.032,abs(UV2.y-1.731));
 	float flush = (.023+.064*complexion+.055*exertion)*cheek;
 	vec4 pores = texture(dermis,UV*14.5+vec2(complexion,.47*complexion));
-	float skin_mask = (1.-max(beard,brow)) * close * COLOR.b;
+	float skin_mask = (1.-max(beard,brow)) * close * COLOR.b * smoothstep(1.605,1.656,UV2.y);
 	// Separate the larger moisture beads from the underlying pore pattern.
 	vec4 moisture = texture(dermis, UV*6.37+vec2(.18,complexion));
 	float beads = smoothstep(.16,.76,moisture.a)*skin_mask;
@@ -74,7 +89,7 @@ void fragment() {
 	float crevice = clamp(-dot(relief,vec3(.25,.6,.15)),0.,.34)*exposed*(1.-blend);
 	skin *= 1.-crevice*vec3(.32,.54,.63);
 	float jaw_shadow = (1.-smoothstep(1.598,1.66,UV2.y))*smoothstep(1.52,1.6,UV2.y);
-	skin *= 1.-.30*jaw_shadow;
+	skin *= 1.-.16*jaw_shadow;
 	// Thin eyelid skin and a recessed crease under the brow. The scan UVs
 	// hold this detail to the eyelid throughout the blink target.
 	float brow_distance = abs(UV2.y-1.771);
@@ -90,7 +105,7 @@ void fragment() {
 	float detail = clamp((grain.x-.5)*.24,-.047,.047)*close*COLOR.b;
 	skin *= tint.rgb * mix(.97,1.02,close) * lids;
 	skin *= vec3(1.+flush,1.-flush*.52,1.-flush*.33)*(1.+detail);
-	skin *= 1.-.19*(1.-smoothstep(1.532,1.608,UV2.y));
+	skin *= 1.-.06*(1.-smoothstep(1.532,1.608,UV2.y));
 	float fibre = clamp(.50+(grain.x-.5)*close*1.6,.29,.80);
 	ALBEDO = mix(skin,skin*.12+stubble.rgb*.31,max(brow*.69,beard*fibre));
 	float variation = (pores.b-.5)*.009*close;
@@ -121,7 +136,7 @@ void fragment() {
 		ALBEDO = vec3(.018,.009,.005) + stubble.rgb*.12;
 	}
 	// Compress reflections under the brow and in the eye crease.
-	float shine_mask = (1.-max(max(beard,brow),scalp))*COLOR.b*lids;
+	float shine_mask = (1.-max(max(beard,brow),scalp))*max(COLOR.b,.70*neck_mask)*lids;
 	float skin_gloss = clamp((.42+.32*forehead+.35*cheek+.65*sweat)*shine_mask*mix(.32,1.,close),0.,1.);
 	vec3 reflection = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
 	float ceiling = smoothstep(.04,.94,reflection.y);
@@ -133,6 +148,7 @@ void fragment() {
 	NORMAL_MAP = grain;
 	NORMAL_MAP_DEPTH = max(COLOR.b,.63*neck_mask)*mix(.18,.86,close);
 	float surface = .515+.28*(texture(gloss_map,UV).r-.5);
+	surface=mix(surface,.55+.09*(neck_detail.b-.5),neck_mask);
 	surface += .24*crevice-.06*exposed;
 	surface -= .055*forehead + .055*exertion + .29*sweat + .063*lip_edge;
 	surface += .10*(brow+beard+scalp)+.1*(.51-pores.b)+.24*cavity;

@@ -104,14 +104,23 @@ func run() -> void:
 				expect(role.begins_with("OH") or role=="L","actual serve uses a qualified receiver R"+str(rotation+1)+" role="+role)
 				var libero: int=(1-serving)*6+(1 if rotation in [2,3,4] else 4)
 				for frame in 240:
-					if game.phase!=expected_phase: break
+					if game.phase!=expected_phase or game.contact_log.size()>=before_hands+2: break
 					if serving==1:
 						game.armed=true
 						game.input_quality=1.0
 					game.step(1.0/120.0)
 					if rotation in [1,4] and game.receiver!=libero and game.phase==expected_phase:
 						expect(absf(game.players[libero].position.x)<1.25,"R2/R5 nonreceiving libero must keep the central seam during serve flight")
-				expect(game.phase in ["SET","CPU_SET"] and game.test_contacts==before+1 and game.contact_log.size()==before_hands+2,"actual serve and receive hand contacts R"+str(rotation+1)+" serving="+str(serving)+" float="+str(floating)+" phase="+game.phase)
+				var recovered:bool=game.phase==expected_phase and game.incoming_kind=="shank" and game.late_receive
+				var received:bool=game.test_contacts==before+1 and game.contact_log.size()==before_hands+2
+				if recovered and received:
+					var first:Dictionary=game.contact_log.back()
+					expect(first.action=="receive" and first.player!=game.receiver and first.gap<.05,"Spill requires a teammate after actual platform contact")
+					for tick in 180:
+						if game.phase!=expected_phase:break
+						game.step(1./120.)
+					expect(game.phase in ["ATTACK","CPU_ATTACK"] and game.contact_log.size()>before_hands+2,"Rescue must create an attack after the second contact")
+				expect(received and (recovered or game.phase in ["SET","CPU_SET"]),"actual serve and receive hand contacts R"+str(rotation+1)+" serving="+str(serving)+" float="+str(floating)+" phase="+game.phase)
 				live_serves+=1
 	FileAccess.open("res://docs/v26-rotation-coverage.json",FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures,"worst_central_gap_m":worst_central_gap,"actual_serves":live_serves,"cases":reports},"  "))
 	for failure in failures: push_error(failure)

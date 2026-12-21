@@ -134,7 +134,9 @@ func target(game, index: int, contact_stance: Vector3) -> Vector3:
 	if not airborne and game.flight_left<=air_seconds(game.players[index]):
 		airborne=true; air_start=game.players[index].position; air_duration=maxf(.001,game.flight_left)
 	if airborne:
-		air_target=air_start.lerp(goal,clampf(1.0-game.flight_left/air_duration,0,1))
+		var progress:=clampf(1.0-game.flight_left/air_duration,0,1)
+		var short_step:=1.-smoothstep(.15,.85,air_start.distance_to(goal))
+		air_target=air_start.lerp(goal,lerpf(progress,smoothstep(0.,1.,progress),short_step*.55))
 		return air_target
 	# A continuous run to the plant, without a second corner/braking stop.
 	planted=true

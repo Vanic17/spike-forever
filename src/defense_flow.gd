@@ -35,7 +35,7 @@ static func chase_velocity(velocity: Vector3, delta: Vector3, source_time: float
 
 # Integrate the smooth ramp so the contact frame is independent of frame rate.
 static func rise_time(time: float, contact: float, boost: float) -> float:
-	var age := time - contact - .21
+	var age := time - contact - .18
 	if age <= 0. or boost == 0.: return time
 	var u := minf(1., age / .40)
 	return time + boost * (.40 * u * u * u * (1. - .5 * u) + maxf(0., age - .40))
@@ -48,8 +48,8 @@ static func rise_boost(variant: String) -> float:
 
 static func remaining(time: float, finish: float, contact: float, boost: float) -> float:
 	# All boosted clips end beyond the ramp, where its integral is linear.
-	if boost > 0. and finish >= contact + .61:
-		finish -= (finish - contact - .41) * boost / (1. + boost)
+	if boost > 0. and finish >= contact + .58:
+		finish -= (finish - contact - .38) * boost / (1. + boost)
 	return maxf(0., (finish - time) / 1.15)
 
 static func pulse(t: float, start: float, peak: float, finish: float) -> float:

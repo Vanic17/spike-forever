@@ -266,9 +266,7 @@
       "team": 1
     }
   ],
-  "checks": 648,
-  "failures": [
-    "actual serve and receive hand contacts R1 serving=0 float=false phase=LOOSE"
-  ],
+  "checks": 650,
+  "failures": [],
   "worst_central_gap_m": 2.2940137386322
 }

@@ -17,6 +17,8 @@ var gaze := Vector2.ZERO
 var ball: Node3D
 var eyes: ShaderMaterial
 var head_index := -1
+var chest_index := -1
+var chest_rest := Basis.IDENTITY
 var rest_inverse := Transform3D.IDENTITY
 
 func configure_expression(player:Node3D, identity:int):
@@ -39,6 +41,9 @@ func configure_expression(player:Node3D, identity:int):
 	beard = adapter.portrait.pieces.beard
 	if head_index < 0:
 		head_index=athlete.skeleton.find_bone("Head")
+		chest_index=athlete.skeleton.get_bone_parent(athlete.skeleton.get_bone_parent(head_index)) if head_index>=0 else -1
+		if chest_index>=0:
+			chest_rest=athlete.skeleton.get_bone_global_rest(chest_index).basis.inverse()
 		if head_index>=0:
 			rest_inverse=athlete.skeleton.get_bone_global_rest(head_index).affine_inverse()
 			# Track from the same fitted head space as the visible eyes.
@@ -86,12 +91,21 @@ func _process(delta:float):
 		portrait.pieces.beard.visibility_range_end=4.5*factor
 	var distance_squared := camera.global_position.distance_squared_to(athlete.global_position+Vector3.UP*1.7)
 	if distance_squared > 49.*lens_factor*lens_factor:
+		set_instance_shader_parameter("neck_pose",Vector3.ZERO)
 		if get_blend_shape_value(0)>0. or effort>0. or reaction>0.:
 			effort=0.
 			reaction=0.
 			show_expression(0.,0.,0.)
 		return
 	var distance:=sqrt(distance_squared)/lens_factor
+	if chest_index>=0 and head_index>=0:
+		var skeleton:Skeleton3D=athlete.skeleton
+		var chest:Basis=skeleton.get_bone_global_pose(chest_index).basis*chest_rest
+		var head:Basis=skeleton.get_bone_global_pose(head_index).basis*rest_inverse.basis
+		var forward:Vector3=chest.orthonormalized().transposed()*head.z.normalized()
+		var bend:=1.-clampf(chest.orthonormalized().y.y,0.,1.)
+		var pose:=Vector3(forward.x,-forward.y,bend)*(1.-smoothstep(4.,7.,distance))
+		set_instance_shader_parameter("neck_pose",pose)
 	if is_instance_valid(ball) and head_index>=0:
 		# Use the rendered rig, including stature and blended head turns.
 		var rig:Skeleton3D=athlete.skeleton

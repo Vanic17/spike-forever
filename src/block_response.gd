@@ -1,4 +1,15 @@
 extends RefCounted
+static func brush(incoming:Vector3, defender:int, edge:float, response:Dictionary) -> Dictionary:
+	var speed:=incoming.length()
+	var side:=1.0 if defender==0 else -1.0
+	var lateral:=smoothstep(.38,.93,absf(edge))
+	var lift:=clampf(speed*.14,1.3,4.1)
+	var drift:=incoming.x*.23+signf(edge)*lateral*4.4
+	var depth:=clampf(speed*.21,1.4,6.0)
+	response.detail="outside_brush" if lateral>.5 else "finger_cushion"
+	response.velocity=Vector3(drift,lift*(1.-.55*lateral),side*depth*(1.-.6*lateral)).limit_length(speed*.68)
+	return response
+
 ## Response depends on the actual contact position and the block's seal.
 static func solve(incoming: Vector3, defender: int, strength: float, quality: float, edge: float, variation: Vector3=Vector3.ZERO,soft: bool=false) -> Dictionary:
 	var outward: float=-1.0 if defender==0 else 1.0

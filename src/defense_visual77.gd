@@ -3,7 +3,7 @@ extends RefCounted
 ## contact deadline, touch count, score or a successful defensive attempt.
 static func extreme_attempt(game, index: int) -> bool:
 	if index<0 or index>=game.players.size():return false
-	if game.phase not in ["RECEIVE","CPU_RECEIVE"] or game.incoming_kind not in ["spike","soft","block"]:return false
+	if game.phase not in ["RECEIVE","CPU_RECEIVE"] or game.incoming_kind not in ["spike","soft","block","net","shank","tip"]:return false
 	if game.human_team(game.possession) and not game.armed:return false
 	var p=game.players[index]
 	if game.dive_motions.has(index) or (p.clip_name in ["dive","recovery"] and p.contact_recovery_remaining()>0):return false

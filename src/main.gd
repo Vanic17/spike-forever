@@ -924,6 +924,20 @@ func choose_receiver(team: int, point: Vector3, serve_receive: bool = false, exc
 			if r == "S": cost += 30.0
 			elif r.begins_with("MB"): cost += 6.0
 			elif r == "OPP" and not Tactics.front(i,rotations[team]): cost += 10.0
+		if not serve_receive and incoming_kind in ["block","net","shank","tip"]:
+			# Rank by arrival including time needed to land or regain footing.
+			var recovery:=player_recovery_seconds(i)
+			if block_pose_locked(i):
+				recovery=maxf(recovery,players[i].contact_recovery_remaining())
+			if not players[i].looping and players[i].clip_name in ["attack","power","float"]:
+				recovery=maxf(recovery,players[i].contact_recovery_remaining())
+			if recovery>maxf(.0,flight_left-.085):
+				cost+=30.
+			cost+=recovery*Reference.run_speed()
+			if cost<score:
+				score=cost
+				best=i
+			continue
 		if players[i].clip_name == "block" and not players[i].looping: cost += 4.0
 		var p = players[i]
 		if p.clips.has(p.clip_name) and not p.looping:
@@ -1327,6 +1341,13 @@ func receive_ball() -> void:
 	log_rally_event("dig" if incoming_kind=="spike" else "reception",{"quality":q,"receiver":receiver,"incoming":incoming_kind,"recovery":late_receive})
 	var side := 1.0 if possession == 0 else -1.0
 	if q < 0.08:
+		if incoming_kind=="serve" and cpu_team(possession) and cpu_defense.outcome=="shank" and touches[possession]==1:
+			# A broken first pass can still be chased when the platform was on time.
+			if cpu_defense.timing_quality>=.80 and players[receiver].velocity.length()<4.5:
+				preload("res://src/scramble_recovery.gd").start(self,receiver)
+				return
+		if human_team(possession):
+			TimingResult.put(self,possession,"RICEZIONE" if incoming_kind=="serve" else "DIFESA",q,"TIMING ERRATO" if input_quality<.16 else "CONTATTO SPORCO")
 		if touches[possession]==1 and rng.randf()<0.30:
 			preload("res://src/scramble_recovery.gd").start(self,receiver)
 			return
@@ -2173,6 +2194,7 @@ func try_block(previous: Vector3=Vector3(INF,0,0), seconds: float=0.0) -> void:
 	var near := false
 	var strength := 0.0
 	var contact_side:=0.0
+	var finger_contact:=false
 	var contact_point:=ball_pos
 	var contact_blocker:=-1
 	for i in blocking_players(defender):
@@ -2229,6 +2251,7 @@ func try_block(previous: Vector3=Vector3(INF,0,0), seconds: float=0.0) -> void:
 				var span: Vector3=right-left
 				var crossing:=preload("res://src/block_contact.gd").palm_crossing(hit,ball_vel,left,right)
 				contact_side=clampf((crossing.x-(left.x+right.x)*0.5)/maxf(0.15,absf(span.x)*0.5),-1.25,1.25)
+				finger_contact=fingertip
 				contact_point=hit
 				contact_blocker=i
 			strength = maxf(strength,seal_alignment)
@@ -2253,6 +2276,8 @@ func try_block(previous: Vector3=Vector3(INF,0,0), seconds: float=0.0) -> void:
 		if true:
 			var response:=preload("res://src/block_response.gd").solve(ball_vel,defender,strength,block_quality,contact_side+block_hand*0.22,Vector3(rng.randf_range(-1,1),rng.randf_range(-1,1),rng.randf_range(-1,1)),soft_contact100)
 			if use_player_stats: response=PlayerStats.block(ball_vel,defender,strength,block_quality,contact_side+block_hand*.22,Vector3(rng.randf_range(-1,1),rng.randf_range(-1,1),rng.randf_range(-1,1)),PlayerStats.rating(self,contact_blocker,"muro"),rng.randf(),soft_contact100)
+			if finger_contact and not soft_contact100 and response.kind=="block_touch":
+				response=preload("res://src/block_response.gd").brush(ball_vel,defender,contact_side,response)
 			var incoming := ball_vel
 			ball_vel=response.velocity
 			if response.kind=="stuff_block" and not soft_contact100: ball_vel=preload("res://src/block_contact.gd").pressed_velocity(ball_vel,ball_pos,defender,flight_gravity)
@@ -2321,7 +2346,7 @@ func resume_deflection(kind: String, excluded: int = -1) -> void:
 	marker.visible = true
 	var reaction: Array = Reference.data.reaction.tape if kind=="net" else Reference.data.reaction.block
 	scramble_ready[receiver] = clock_time+rng.randf_range(reaction[0],reaction[1])
-	if kind in ["block","net"]:
+	if kind in ["block","net","shank","tip"]:
 		var read_delay := minf(.035,flight_left*.12)
 		scramble_ready[receiver]=minf(scramble_ready[receiver],clock_time+read_delay)
 		rebound_support=Tactics.designated_setter(self,possession)
