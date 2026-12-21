@@ -54,7 +54,8 @@ func sample_landing(actor,clip,dt:float):
 		if jump and actor.animation_time>clip.contact_time+.13:
 			impact_strength=smoothstep(.35,3.8,(foot_height-low)/maxf(.001,dt))
 			impact_age=0.
-			balance=clampf((right.y-left.y)*6.,-1.,1.)
+			var offset:float=actor.velocity.dot(actor.global_basis.x)
+			balance=clampf((right.y-left.y)*8.+offset*.11,-1.,1.)
 		airborne=false
 	if not jump:airborne=false
 	foot_height=low
@@ -112,8 +113,8 @@ func rotation(local: Transform3D, parent: Basis, joint: String) -> Quaternion:
 			pitch = breath * .024 * intensity + brace.y * weight
 			yaw = brace.x * weight
 			roll = lean.x * .010 * weight
-			pitch += (lean.y * .009 + deceleration * .052) * weight + .054*landing
-			roll += .024*landing*balance+.015*settle_turn
+			pitch += (lean.y * .009 + deceleration * .052) * weight + .078*landing
+			roll += .046*landing*balance+.015*settle_turn
 		"Spine2":
 			pitch = breath * .013 * intensity
 			yaw = -brace.x * .38 * weight

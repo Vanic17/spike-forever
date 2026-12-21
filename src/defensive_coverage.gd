@@ -13,9 +13,48 @@ func reset() -> void:
 	cue=""; targets.clear(); assignments.clear()
 	defending_team=-1; attack_id=-1
 
+func read_wall(game, hit:Vector3, blockers:Array) -> Dictionary:
+	if blockers.is_empty() or game.flight_left>.42:
+		return targets
+	var spans:Array[Vector2]=[]
+	for index in blockers:
+		var actor=game.players[index]
+		if actor.clip_name!="block":continue
+		var left:Vector3=actor.current_hand(true)
+		var right:Vector3=actor.current_hand(false)
+		if minf(left.y,right.y)<1.95:continue
+		spans.append(Vector2(minf(left.x,right.x)-.09,maxf(left.x,right.x)+.09))
+	if spans.is_empty():return targets
+	spans.sort()
+	var gap:=0.
+	var center:=0.
+	var end_x:=spans[0].y
+	for span in spans:
+		if span.x-end_x>gap:
+			gap=span.x-end_x
+			center=(span.x+end_x)*.5
+		end_x=maxf(end_x,span.y)
+	var adjusted:=targets.duplicate()
+	var read:=1.-smoothstep(.04,.42,game.flight_left)
+	for index in assignments:
+		var lane:String=assignments[index]
+		var point:Vector3=targets[index]
+		if lane=="seam" and gap>.18:
+			point.x+=clampf(center-point.x,-.52,.52)*read
+		elif lane=="line" and absf(hit.x)>1.2:
+			# Project the diagonal onto the plane of the net.
+			var diagonal:=lerpf(hit.x,-signf(hit.x)*3.15,absf(hit.z)/(absf(hit.z)+6.2))
+			for span in spans:
+				if diagonal>=span.x and diagonal<=span.y:
+					point.x+=clampf(signf(hit.x)*3.85-point.x,-.38,.38)*read
+					point.z-=signf(point.z)*.26*read
+					break
+		adjusted[index]=point
+	return adjusted
+
 func plan(game, team: int, hit: Vector3, blockers: Array) -> Dictionary:
 	var key:=str([game.rally_serial,game.attack_serial,team,game.rotations[team],blockers])
-	if cue==key: return targets
+	if cue==key: return read_wall(game,hit,blockers)
 	reset(); cue=key
 	defending_team=team; attack_id=game.attack_serial
 	var side:=1.0 if team==0 else -1.0

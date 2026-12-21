@@ -29,7 +29,7 @@ func setup(match_game) -> void:
 		for side in ["Left", "Right"]:
 			var bone: int = actor.skeleton.find_bone(side + "Foot")
 			if bone >= 0:
-				bindings.append({"actor":actor, "bone":bone})
+				bindings.append({"actor":actor, "bone":bone, "toe":actor.skeleton.find_bone(side+"ToeBase")})
 	instances.instance_count = bindings.size() + bodies.size()
 	instances.custom_aabb = AABB(Vector3(-10, 0, -15), Vector3(20, .07, 30))
 	multimesh = instances
@@ -50,11 +50,21 @@ func _process(_dt: float) -> void:
 		var foot := rig.global_transform * rig.get_bone_global_pose(bindings[i].bone)
 		var ground := Vector3(foot.origin.x, FLOOR_Y, foot.origin.z)
 		var elevation := maxf(0, foot.origin.y - .15)
-		var alpha := .43 * (1.0 - smoothstep(.025, .34, elevation))
+		var heading:float=actor.visual_root.global_rotation.y
+		var toe_index:int=bindings[i].toe
+		if toe_index>=0:
+			var toe:=rig.global_transform*rig.get_bone_global_pose(toe_index).origin
+			var axis:=toe-foot.origin
+			if Vector2(axis.x,axis.z).length()>.035:
+				heading=atan2(axis.x,axis.z)
+			ground.x+=axis.x*.52
+			ground.z+=axis.z*.52
+			elevation=minf(elevation,maxf(0.,toe.y-.055))
+		var alpha := .51 * (1.0 - smoothstep(.025, .34, elevation))
 		if absf(ground.x) > 9.17 or absf(ground.z) > 14.38:
 			alpha = 0.0
 		var depth := .31 + minf(.12, elevation * .36)
-		var basis := Basis(Vector3.UP, actor.visual_root.global_rotation.y)
+		var basis := Basis(Vector3.UP,heading)
 		basis = basis.scaled_local(Vector3(.22 + elevation * .16, 1, depth))
 		multimesh.set_instance_transform(i, Transform3D(basis, ground))
 		multimesh.set_instance_custom_data(i, Color(alpha, 0, 0, 0))

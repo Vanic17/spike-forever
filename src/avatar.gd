@@ -50,6 +50,7 @@ var stature_pivot90: Node3D
 var local_buffer_a: Array[Transform3D] = []
 var local_buffer_b: Array[Transform3D] = []
 var cloth_sway := 0.0
+var fabric_pose := Vector3.ZERO
 var driven_joints: Array[int] = []
 var driven_parents: Array[int] = []
 var animation_bones: Array[int] = []
@@ -976,6 +977,12 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 		if body_parts.has("cloth") and preload("res://src/visual_materials85.gd").detail >= 2:
 			var speed_factor := smoothstep(.1,5.5,velocity.length())
 			cloth_sway = lerpf(cloth_sway,speed_factor,1.0-exp(-_dt*9.0))
+			var shoulder_height:=current_joint("Neck").y
+			var left_lift:=smoothstep(-.46,.22,current_joint("LeftForeArm").y-shoulder_height)
+			var right_lift:=smoothstep(-.46,.22,current_joint("RightForeArm").y-shoulder_height)
+			var bend:=1.-smoothstep(.29,.55,(shoulder_height-current_joint("Hips").y)/height_scale90)
+			fabric_pose=fabric_pose.lerp(Vector3(left_lift,right_lift,bend),1.-exp(-_dt*19.))
+			body_parts.cloth.set_instance_shader_parameter("fabric_pose",fabric_pose)
 			body_parts.cloth.set_instance_shader_parameter("fabric_motion",Vector2(cloth_sway,idle_time*10.0))
 		secondary = visual_body_motion.weight > .001 or absf(visual_body_motion.landing) > .001
 	for i in driven_joints:
@@ -1185,19 +1192,22 @@ func plant_feet(pose: Array[Transform3D], clip, _dt: float) -> void:
 		var world := pose_world84() * pose[foot].origin
 		var low: bool = pose[toe].origin.y < (.116 if foot_planted[side_index] else .094)
 		var outside:=brake_weight>.18 and looping and (brake_side>.2 if side_index==0 else brake_side<-.2)
-		if outside and pose[toe].origin.y<.12: low=true
-		var support: bool = low and not jumping and clip_name not in ["dive","recovery"]
+		var braking:=outside or brake_weight>.35 or clip_name=="receive"
+		if braking and pose[toe].origin.y<.103: low=true
+		var landed:bool=jumping and animation_time>clip.contact_time+.15 and pose[toe].origin.y<.085
+		if landed: braking=true
+		var support: bool = low and (not jumping or landed) and clip_name not in ["dive","recovery"]
 		if not support or (foot_planted[side_index] and world.distance_to(foot_anchors[side_index])>0.22): foot_planted[side_index]=false
 		if support and not foot_planted[side_index] and foot_weights[side_index]<0.02:
 			foot_anchors[side_index] = world
 			foot_anchors[side_index].y += (0.055 - pose[toe].origin.y)*height_scale90
 			foot_planted[side_index] = true
-		foot_weights[side_index]=move_toward(foot_weights[side_index],1.0 if foot_planted[side_index] else 0.0,_dt*((21. if outside else 9.) if foot_planted[side_index] else 14.))
+		foot_weights[side_index]=move_toward(foot_weights[side_index],1.0 if foot_planted[side_index] else 0.0,_dt*((22. if braking else 10.) if foot_planted[side_index] else 14.))
 		if foot_weights[side_index]<0.001: continue
 		var goal: Vector3 = pose_world84().affine_inverse() * foot_anchors[side_index]
 		# Fade ankle anchoring in and out. Releasing a planted foot used to drop
 		# a full 16cm correction in one frame, visibly teleporting the knee.
-		goal = pose[foot].origin + (goal - pose[foot].origin).limit_length(0.10)*smoothstep(0.0,1.0,foot_weights[side_index])
+		goal = pose[foot].origin + (goal - pose[foot].origin).limit_length(.135 if braking else .10)*smoothstep(0.0,1.0,foot_weights[side_index])
 		place_foot(pose, clip, hip, knee, foot, goal)
 		foot_corrections += 1
 

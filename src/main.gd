@@ -1757,6 +1757,7 @@ func attack_ball() -> void:
 	if phase=="POINT": return
 	if hitter_action=="attack": match_management.touch(hitter,"attack")
 	players[hitter].prepare_contact(hitter_action, 0)
+	var crowded_contact:bool=attack_run.flying(hitter) and attack_run.rushed
 	attack_run.finish(self,hitter)
 	last_touch = attacker
 	var automatic_overpass:=overpass_attack_team==attacker
@@ -1774,11 +1775,18 @@ func attack_ball() -> void:
 	# would continue past the chosen corner when no defender touches the ball.
 	var target := Vector3(signf(aim.x) * 3.85 if absf(aim.x) > 0.3 else 0.0, 0.105, s * (8.0 if aim.y < -0.3 else (3.3 if aim.y > 0.3 else 5.0)))
 	var soft := power < 0.18
+	if crowded_contact and human_team(attacker) and not automatic_overpass and not attack_tip and requested_power<=.55:
+		soft=true
+		target.z=s*clampf(absf(target.z),3.7,6.6)
 	if cpu_team(attacker) or demo:
 		var choice := RallyAI.attack_choice(self,attacker,power)
 		target = choice.target
 		soft = choice.soft
 		power = choice.power
+		if crowded_contact and not automatic_overpass and not attack_tip and power<.92:
+			power=minf(power,.56)
+			soft=true
+			target.z=s*clampf(absf(target.z),3.7,6.6)
 	if automatic_overpass:
 		# A reachable overpass is a committed first-touch kill. Keep the
 		# authored contact, normal full-power trajectory and physical scoring.

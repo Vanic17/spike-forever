@@ -8,7 +8,22 @@ uniform float visual_detail85=0.0;
 uniform sampler2D fabric_micro85 : hint_normal, filter_linear_mipmap_anisotropic;
 #include "res://src/athlete_fabric109.gdshaderinc"
 instance uniform vec2 fabric_motion = vec2(0.0);
+instance uniform vec3 fabric_pose;
+varying float fold_slope;
 void vertex() {
+	fold_slope=0.;
+	if (textile109 && visual_detail85>=2.) {
+		float x=abs(VERTEX.x);
+		float lift_arm=mix(fabric_pose.x,fabric_pose.y,smoothstep(-.08,.08,VERTEX.x));
+		float shoulder=smoothstep(.08,.20,x)*(1.-smoothstep(.26,.36,x))*smoothstep(1.20,1.42,VERTEX.y);
+		float cuff=smoothstep(.23,.30,x)*(1.-smoothstep(.33,.39,x))*smoothstep(1.1,1.22,VERTEX.y);
+		float waist=smoothstep(1.01,1.12,VERTEX.y)*(1.-smoothstep(1.16,1.33,VERTEX.y))*(1.-smoothstep(.13,.21,x));
+		float tension=lift_arm*(shoulder+.72*cuff)+waist*(fabric_pose.z+.22*lift_arm);
+		float phase=103.*(VERTEX.y+x*(.21+.53*cuff))+2.*lift_arm+sin(28.*VERTEX.x);
+		float ridge=.5+.5*sin(phase);
+		VERTEX+=NORMAL*(.004*tension*ridge*ridge);
+		fold_slope=tension*cos(phase)*ridge;
+	}
 	if (textile109 && visual_detail85 >= 2.0 && COLOR.g > .001 && COLOR.b < 1.0) {
 		float wave = sin(6.283185*COLOR.b+fabric_motion.y);
 		float lift = COLOR.g*(.006 + fabric_motion.x*(.004+.004*wave));
@@ -88,6 +103,8 @@ void fragment() {
 		float detail=1.0-smoothstep(0.7,2.5,footprint);
 		vec3 micro=texture(fabric_micro85,weave_uv).rgb;
 		NORMAL_MAP.xy+=(micro.xy-vec2(0.5))*0.38*detail;
+		NORMAL_MAP.xy+=vec2(.055,.14)*fold_slope;
+		ALBEDO*=1.-.068*abs(fold_slope);
 		NORMAL_MAP_DEPTH=0.58;
 		ROUGHNESS=0.80+0.08*micro.b;
 		SPECULAR=0.17;

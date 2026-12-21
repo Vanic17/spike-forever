@@ -8,6 +8,7 @@ var goal := Vector3.ZERO
 var planted := false
 var start := Vector3.ZERO
 var landings: Dictionary={}
+var rushed:=false
 var airborne:=false
 var air_start:=Vector3.ZERO
 var air_target:=Vector3.ZERO
@@ -44,7 +45,14 @@ static func takeoff_stance(game, index: int, contact: Vector3) -> Vector3:
 	var side:=1.0 if index<6 else -1.0
 	var back:=not Tactics.front(index,game.rotations[int(index/6)])
 	var result:=contact+Vector3(0,0,side*(1.05 if back else 0.55))
-	if back: result.z=side*maxf(3.18,result.z*side)
+	if back:
+		result.z=side*maxf(3.18,result.z*side)
+	elif game.destination in [0,2]:
+		var antenna:=smoothstep(3.15,4.35,absf(contact.x))
+		var short_set:=1.-smoothstep(2.1,3.55,absf(contact.x))
+		var crowded:float=1.-smoothstep(.45,1.35,game.players[index].position.distance_to(contact))
+		result.z-=side*(.21*short_set+.09*crowded)
+		result.x+=signf(contact.x)*.23*antenna
 	return result
 
 static func emergency_contact(game, index: int, target: Vector3) -> Vector3:
@@ -132,6 +140,8 @@ func target(game, index: int, contact_stance: Vector3) -> Vector3:
 		corner=contact_stance+Vector3(signf(contact_stance.x)*0.30,0,side*0.95)
 	var launch:=takeoff_stance(game,index,goal)
 	if not airborne and game.flight_left<=air_seconds(game.players[index]):
+		var plant:Vector3=game.players[index].position
+		rushed=is_pin(game,index,game.destination) and (plant.distance_to(launch)>.42 or plant.distance_to(goal)<.28)
 		airborne=true; air_start=game.players[index].position; air_duration=maxf(.001,game.flight_left)
 	if airborne:
 		var progress:=clampf(1.0-game.flight_left/air_duration,0,1)
