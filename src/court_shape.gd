@@ -78,14 +78,6 @@ func arrange(game, nominal: Array[Vector3], actor: int, action: String, blockers
 			var read := 1.0-smoothstep(0.20,0.85,game.flight_left)
 			var offset: Vector3=game.flight_target-result[i]
 			result[i]+=Vector3(clampf(offset.x*0.12,-0.28,0.28),0,clampf(offset.z*0.08,-0.20,0.20))*read
-	# A short set may arrive before the ordinary opening-to-cover transition
-	# finishes. Start closing the existing cover lanes while the hitter runs.
-	if game.phase in ["ATTACK","CPU_ATTACK"]:
-		var feint=game.get("middle_decoy")
-		for i in range(game.possession*6,game.possession*6+6):
-			if i==actor or (feint!=null and i==feint.index): continue
-			var read := 1.0-smoothstep(0.08,0.35,game.flight_left)
-			result[i]=result[i].lerp(RallyAI.coverage(game,i,game.possession),read)
 	# Fix a libero's lane for this flight; crossing x=0 cannot reverse the
 	# assignment from +1/depth6 to -1/depth7 in consecutive frames.
 	for team in 2:

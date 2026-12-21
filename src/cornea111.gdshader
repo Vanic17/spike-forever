@@ -12,7 +12,9 @@ void fragment() {
 	float top = 3.64 - .023*UV2.x*UV2.x + .079*UV2.x;
 	float bottom = -4.25 + .024*UV2.x*UV2.x + .048*UV2.x;
 	float clearance = min(top-UV2.y,UV2.y-bottom);
-	float lid = mix(.29,1.,smoothstep(-.5,4.8,top-UV2.y));
+	float lid = mix(.18,1.,smoothstep(-.45,5.75,top-UV2.y));
+	// The lash line casts a soft shadow down the curved corneal surface.
+	float lash = (1.-smoothstep(-.48,1.43,top-UV2.y))*(1.-edge*.57);
 	float water = 1.-smoothstep(.0,1.35,abs(UV2.y-bottom-.26));
 	float tear = 1.-smoothstep(.6,3.8,length(vec2(UV2.x+11.7,UV2.y+.83)));
 	vec2 d = (UV-vec2(.5,.501))*2.;
@@ -41,7 +43,7 @@ void fragment() {
 	pigment = mix(pigment,vec3(.166,.076,.024),inner*.53);
 	pigment *= fabric*(1.-.77*smoothstep(.261,.346,r));
 	pigment = mix(vec3(.003,.002,.001),pigment,smoothstep(pupil-half_pixel,pupil+half_pixel,r));
-	vec3 sclera = mix(vec3(.49,.464,.435),vec3(.244,.158,.136),edge);
+	vec3 sclera = mix(vec3(.34,.317,.307),vec3(.244,.158,.136),edge);
 	vec3 eye = mix(sclera*sclera_tone,pigment,iris);
 	eye *= .63+.37*smoothstep(-.76,1.08,clearance);
 	eye = mix(eye,vec3(.206,.074,.044),tear*.76);
@@ -60,7 +62,14 @@ void fragment() {
 	vec2 strip = (ref.xy-vec2(.13,.25))*vec2(.66,2.4);
 	glint += .39*(1.-smoothstep(.018,.085,length(strip)))*resolved;
 	float sky = .036*smoothstep(.04,.64,ref.y)*(1.-edge)*smoothstep(.10,.30,r);
+	// Softbox reflections projected on the corneal dome.
+	vec2 dome=d+vec2(.095,.075)+ref.xy*.042;
+	float panel=1.-smoothstep(.032,.095+half_pixel,length(dome*vec2(.74,1.4)));
+	float secondary=1.-smoothstep(.01,.046+half_pixel,length(dome-vec2(.146,.016)));
+	glint+=(1.-smoothstep(.03,.095,fwidth(r)))*(.38*panel+.14*secondary)*smoothstep(.0,1.,clearance);
+	eye*=mix(.59,1.,smoothstep(.1,2.4,clearance));
 	eye = mix(eye,vec3(.78,.83,.88),min(.86,glint+film+sky)*close);
+	eye *= 1.-lash*close*.69;
 	ALBEDO = mix(vec3(.11,.083,.061),eye,.67+.33*close);
 	ROUGHNESS = mix(.82,.31,close);
 	SPECULAR = 0.;

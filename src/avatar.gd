@@ -64,6 +64,7 @@ var libero_kit: Dictionary={}
 var body_parts: Dictionary={}
 var yield_turn:=0.0
 var last_pose: Array[Transform3D] = []
+var displayed_source: Array[Transform3D] = []
 var blend_pose: Array[Transform3D] = []
 var blend_left := 0.0
 var contact_scheduled := false
@@ -297,12 +298,13 @@ func play(action: String, speed: float = 1.0, loop: bool = false) -> void:
 
 func start_blend() -> void:
 	if not last_pose.is_empty():
-		blend_pose = last_pose.duplicate()
+		blend_pose = displayed_source if displayed_source.size()==last_pose.size() else last_pose.duplicate()
 		blend_source_name = "source:"+str(variant_names.get(clip_name,clip_name))
 		blend_source_time = animation_time
 		blend_source_speed = animation_speed
 		blend_source_loop = looping
 		blend_duration = 0.18 + intent.individuality * 0.07
+		if clip_name=="receive": blend_duration=.265
 		if visual_context == "quick": blend_duration = 0.13 + intent.individuality * 0.035
 		blend_left = blend_duration
 		# A new transition can begin while the previous one is still blending.
@@ -313,11 +315,11 @@ func start_blend() -> void:
 		var outgoing := normalized_pose(clip_name,animation_time,looping)
 		for i in last_pose.size():
 			var first: Transform3D = outgoing[i]
-			var visible: Transform3D = last_pose[i]
+			var visible: Transform3D = blend_pose[i]
 			var parent: int = clips[clip_name].parents[i]
 			if parent>=0 and parent<i:
 				first=outgoing[parent].affine_inverse()*first
-				visible=last_pose[parent].affine_inverse()*visible
+				visible=blend_pose[parent].affine_inverse()*visible
 			blend_rotation_offsets.append(first.basis.get_rotation_quaternion().inverse()*visible.basis.get_rotation_quaternion())
 			blend_position_offsets.append(visible.origin-first.origin)
 
@@ -327,7 +329,8 @@ func prepare_contact(action: String, remaining: float, contact_only: bool = fals
 		start_blend()
 		# End the incoming blend before contact instead of cancelling a
 		# partially blended pose on the frame the ball arrives.
-		if blend_left>0. and MotionPrototypes.Rally.KEYS.has(native_clip_name(action)):
+		if blend_left>0. and (action in ["receive","attack","block","set","fast_set"] or MotionPrototypes.Rally.KEYS.has(native_clip_name(action))):
+			if action=="attack" and looping: blend_duration+=.065
 			blend_duration=minf(blend_duration,maxf(.016,remaining*.88))
 			blend_left=blend_duration
 	clip_name = action
@@ -474,7 +477,11 @@ func locomotion(speed: float, dt: float) -> void:
 		play("relaxed",1,true)
 	if clip_name in ["dive","recovery"] and not looping and contact_recovery_remaining()>0: return
 	if not looping and animation_time < maxf(clips[clip_name].recovery_end+0.08,clips[clip_name].contact_time+0.38) and clip_name in ["attack","block","float","power","set","fast_set","dump"]: return
-	if not looping and animation_time < clips[clip_name].contact_time+0.24: return
+	var follow_through:=.24
+	if clip_name=="receive":
+		var low_pass:=1.-smoothstep(.48,1.,clips[clip_name].contact_offset.y)
+		follow_through=lerpf(.19,.095,smoothstep(.45,2.7,speed))+.075*low_pass
+	if not looping and animation_time < clips[clip_name].contact_time+follow_through: return
 	if speed < 0.18:
 		var idle_action := "ready" if ready_stance and clips.has("ready") else "idle"
 		if relaxed_stance and clips.has("relaxed"): idle_action = "relaxed"
@@ -769,11 +776,14 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 			# Reveal the source L-R-L plant before takeoff, instead of keeping
 			# a generic walking cycle until the player is already airborne.
 			fade_start=maxf(0.37,attack_clock_seconds(maxf(0,clip.contact_time-clip.takeoff_time))+0.045)
-		var leg_weight := smoothstep(fade_start, fade_start + 0.16, remaining)
+		if clip_name=="receive":
+			fade_start=lerpf(.15,.075,smoothstep(1.,4.,velocity.length()))
+		var leg_weight := smoothstep(fade_start, fade_start + (.18 if clip_name=="attack" else .19), remaining)
 		# Resume the support feet through a grounded pass follow-through;
 		# jumping actions keep their original takeoff AND landing intact.
 		if clip_name=="receive" and remaining<0:
-			leg_weight=smoothstep(0.045,0.18,-remaining)
+			var low_pass:=1.-smoothstep(.48,1.,clip.contact_offset.y)
+			leg_weight=smoothstep(.008,.135+.11*low_pass,-remaining)
 		leg_weight*=smoothstep(0.18,0.65,velocity.length())
 		if leg_weight > 0 and clips.has(travel_animation_name):
 			var steps := travel_pose()
@@ -782,7 +792,8 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 	# feet. The contact clip then continues through the existing crossfade.
 	if pin_reference_load>.001 and pin_approach104():
 		var remaining: float=position.distance_to(target)/maxf(1.25,velocity.length()) if looping else attack_clock_seconds(maxf(0,clips.attack.contact_time-animation_time))
-		var loading: float=1.0-smoothstep(.20,.80,remaining)
+		var stride_rate:=clampf(velocity.length()/4.,.65,1.3)
+		var loading: float=1.0-smoothstep(.20,.65+.15*stride_rate,remaining)
 		if looping and intent.task!="contact":loading=0.0
 		var loading_pose:=normalized_pose("source:approach105",source_clips.approach105.duration*loading,false)
 		var plant: float=0.0 if looping else smoothstep(clips.attack.takeoff_time-.025,clips.attack.takeoff_time+.035,animation_time)
@@ -850,6 +861,22 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 			var torso:int=clip.names.find("Spine1")
 			if torso>=0:
 				rotate_subtree(normalized,torso,Basis(Vector3.BACK,.12*brake_weight*brake_side),clip.parents)
+		if clip_name=="receive":
+			var profile:Array=MotionPrototypes.Compact.TAKES.get(native_clip_name(clip_name),[])
+			var width:float=.93 if profile.is_empty() else profile[5]
+			var age:float=animation_time-clip.contact_time
+			var weight:=smoothstep(-.36,-.105,age)*(1.-smoothstep(.08,.31,age))
+			var left:int=clip.names.find("LeftFoot")
+			var right:int=clip.names.find("RightFoot")
+			var span:float=normalized[left].origin.x-normalized[right].origin.x
+			var tuck:=maxf(0.,span-width)*.5*weight
+			if tuck>.001:
+				for side in ["Left","Right"]:
+					var foot:int=left if side=="Left" else right
+					var goal:Vector3=normalized[foot].origin
+					goal.x+=-tuck if foot==left else tuck
+					place_foot(normalized,clip,clip.names.find(side+"UpLeg"),clip.names.find(side+"Leg"),foot,goal)
+		adjust_support(normalized,clip)
 		plant_feet(normalized, clip, _dt)
 		var head: int = clip.names.find("Head")
 		if head >= 0:
@@ -871,12 +898,17 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 		if triangle_second98(reach_action):reach_weight*=1-smoothstep(clip.contact_time+.01,clip.contact_time+.10,animation_time)
 		var point := pose_world84().affine_inverse() * reach_target
 		if reach_action=="block":
-			solve_arm(normalized,"Left",point+Vector3(0.22,0,0),clip.parents)
-			solve_arm(normalized,"Right",point-Vector3(0.22,0,0),clip.parents)
+			var wall_age:float=animation_time-clip.contact_time
+			reach_weight*=smoothstep(-.30,-.075,wall_age)*(1.-smoothstep(.065,.25,wall_age))
+			point.x=clampf(point.x,-.26,.26)
+			solve_arm(normalized,"Left",point+Vector3(0.19,0,0),clip.parents)
+			solve_arm(normalized,"Right",point-Vector3(0.19,0,0),clip.parents)
 		elif native_clip_name(clip_name)=="set_first96" and reach_action in ["set","fast_set"]:
 			solve_arm(normalized,"Left" if left_handed else "Right",point-Vector3(0,.13,0),clip.parents)
 		elif reach_action in ["receive", "set", "fast_set"] or (reach_action=="dump" and native_clip_name(clip_name)=="set_disguise81"):
 			var receive_variant := native_clip_name(clip_name)
+			if MotionPrototypes.Compact.TAKES.has(receive_variant):
+				receive_variant=MotionPrototypes.Compact.TAKES[receive_variant][0]
 			if MotionPrototypes.Rally.KEYS.has(receive_variant):
 				receive_variant=MotionPrototypes.Rally.KEYS[receive_variant][0]
 			if MotionPrototypes.MatchMotion.STROKES.has(receive_variant):
@@ -935,6 +967,7 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 		local_pose=visual_pose_continuity.filter(self,clip,local_pose,_dt)
 	elif visual_pose_continuity != null:
 		visual_pose_continuity.initialized = false
+	if _dt>0: displayed_source=normalized
 	var secondary := VisualBodyMotion.enabled and _dt > 0
 	if secondary:
 		if visual_body_motion == null:
@@ -1079,8 +1112,69 @@ func blend_hierarchy(a: Array[Transform3D], b: Array[Transform3D], weight: float
 		result[i] = result[parent] * local if parent >= 0 and parent < i else local
 	return result
 
+# Keep the support foot in place as weight shifts onto it. Shorten only
+# the free step, leaving contact samples and airborne poses untouched.
+func adjust_support(pose: Array[Transform3D],clip) -> void:
+	if post_point: return
+	var pressure:=brake_weight if looping else 0.
+	var shift:=Vector3.ZERO
+	var step:=Vector3.ZERO
+	var travel:=global_basis.inverse()*velocity
+	if looping and pressure>.01:
+		step=-travel.limit_length(1.)*.085*pressure
+	elif clip_name=="receive":
+		var age:float=animation_time-clip.contact_time
+		pressure=smoothstep(.015,.09,age)*(1.-smoothstep(.09,.26,age))
+		pressure*=smoothstep(.2,2.,travel.length())
+		shift=travel.limit_length(1.)*.045*pressure
+		shift.y=.032*pressure
+	elif clip_name=="attack":
+		var before_jump:float=clip.takeoff_time-animation_time
+		pressure=smoothstep(.01,.12,before_jump)*(1.-smoothstep(.35,.52,before_jump))
+		var distance:=position.distance_to(target)
+		var correction:=clampf(distance-travel.length()*maxf(0.,before_jump),-.45,.55)
+		var approach:=global_basis.inverse()*(target-position)
+		step=approach.limit_length(1.)*correction*.14*pressure
+		if step.length_squared()<.000001: return
+	elif clip_name=="block":
+		var landed:float=animation_time-clip.recovery_end
+		pressure=smoothstep(-.045,.065,landed)*(1.-smoothstep(.065,.24,landed))
+		if pressure<=.001: return
+		shift.y=-.052*pressure
+		var sight:=pose_world84().affine_inverse()*look_target
+		var turn:=clampf(atan2(sight.x,maxf(.3,sight.z)),-1.,1.)
+		rotate_subtree(pose,clip.names.find("Spine1"),Basis(Vector3.UP,turn*.24*pressure),clip.parents)
+		step.x=turn*.105*pressure
+		step.y=.035*pressure*absf(turn)
+		for side in ["Left","Right"]:
+			var arm:int=clip.names.find(side+"Arm")
+			var axis:=pose[arm].basis.inverse()*Vector3.DOWN
+			var elbow:int=clip.names.find(side+"ForeArm")
+			var direction:Vector3=pose[arm].basis.inverse()*(pose[elbow].origin-pose[arm].origin).normalized()
+			var drop:=Quaternion.IDENTITY.slerp(Quaternion(direction.normalized(),axis.normalized()),.20*pressure)
+			rotate_subtree(pose,arm,pose[arm].basis*Basis(drop)*pose[arm].basis.inverse(),clip.parents)
+	if pressure<=.001: return
+	var left:int=clip.names.find("LeftFoot")
+	var right:int=clip.names.find("RightFoot")
+	var support:=left if pose[left].origin.y<=pose[right].origin.y else right
+	var hips:int=clip.names.find("Hips")
+	var bias:=clampf(pose[left].origin.y-pose[right].origin.y,-.10,.10)
+	if clip_name!="attack":
+		shift.x-=bias*.25*pressure
+	for bone in subtree_indices[hips]:
+		pose[bone].origin+=shift
+	for side in ["Left","Right"]:
+		var foot:=left if side=="Left" else right
+		var goal:=pose[foot].origin-shift
+		if foot!=support:
+			goal+=step*smoothstep(.0,.075,absf(bias))
+		if goal.distance_squared_to(pose[foot].origin)>.000001:
+			place_foot(pose,clip,clip.names.find(side+"UpLeg"),clip.names.find(side+"Leg"),foot,goal)
+
 func plant_feet(pose: Array[Transform3D], clip, _dt: float) -> void:
 	var jumping: bool = clip_name in ["attack", "block", "float", "power", "set", "fast_set", "dump"] and absf(animation_time - clip.contact_time) < 0.48
+	if clip_name=="block" and animation_time>=clip.recovery_end:
+		jumping=false
 	for side_index in 2:
 		var side := "Left" if side_index == 0 else "Right"
 		var hip: int = clip.names.find(side + "UpLeg")

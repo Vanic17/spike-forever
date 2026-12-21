@@ -7,7 +7,7 @@ const State=preload("res://src/online_state.gd")
 # Reject incompatible dictionaries before decoding compact clip IDs.
 # Packed snapshots share numeric animation IDs. A client with the old
 # catalog would decode the same number as a different pose.
-const PROTOCOL="SF0104-RALLY-RECOVERY"
+const PROTOCOL="SF0105-COMPACT-PASS"
 const Commands89=preload("res://src/online_command89.gd")
 const PORT=26761
 var game

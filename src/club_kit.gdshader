@@ -48,7 +48,10 @@ void fragment() {
 		// Broad folds on the tension lines of the skinned jersey.
 		float seam = (1.0-COLOR.r)*smoothstep(.5,2.0,visual_detail85);
 		float facing = max(dot(NORMAL,VIEW),0.0);
-		ALBEDO *= 1.0-.58*seam;
+		// Keep panel depth and soft compression folds legible from the end line.
+		float drape = COLOR.g*step(1.5,visual_detail85);
+		float compression = smoothstep(.44,.94,sin(6.283185*COLOR.b))*drape;
+		ALBEDO *= (1.0-.49*seam)*(1.-.063*compression);
 		// Vertex alpha stores the distance to the nearest sewn panel edge.
 		float mm = 26.*COLOR.a;
 		float piping=1.-smoothstep(0.,2.8,mm);
@@ -61,15 +64,26 @@ void fragment() {
 		NORMAL_MAP.xy+=vec2(.055,-.035)*close_detail*(border-piping);
 		ROUGHNESS=mix(ROUGHNESS,.76,close_detail*piping);
 		if (!FRONT_FACING) ALBEDO *= .40;
+		// Broad tension ripples follow the garment UVs and fade with distance.
+		float wave=UV.y*147.+5.*sin(UV.x*27.)+1.6*sin(UV.y*42.)+2.3*sin(48.*UV.x+21.*UV.y);
+		float tension=close_detail*(1.-smoothstep(.28,1.2,fwidth(wave)));
+		float ridge=sin(wave)*.5+.5;
+		float crease=ridge*ridge*ridge*tension;
+		ALBEDO*=1.-.16*crease;
+		// Darken recessed fibres while keeping raised yarn and transfer ink distinct.
+		float yarn=texture(fabric_micro85,UV*3.1).r;
+		ALBEDO*=1.+.26*(yarn-.52)*close_detail*(1.-in_print*print_pixel.a);
+		NORMAL_MAP.xy+=vec2(.051,.092)*cos(wave)*ridge*ridge*tension;
+		ROUGHNESS=clamp(ROUGHNESS+.065*crease,.36,.95);
 		float threads = smoothstep(.05,.45,1.0-facing);
 		ROUGHNESS = mix(ROUGHNESS,.51,threads*.3);
-		RIM = .28 * threads;
+		RIM = .16 * threads;
 		RIM_TINT = .78;
 		AO = COLOR.r;
 		AO_LIGHT_AFFECT = 0.62;
 		ANISOTROPY_FLOW = vec2(0.0, 1.0);
 	} else if(visual_detail85>0.0){
-		vec2 weave_uv=UV*5.0;
+		vec2 weave_uv=UV*4.65;
 		float footprint=max(length(dFdx(weave_uv*1024.0)),length(dFdy(weave_uv*1024.0)));
 		float detail=1.0-smoothstep(0.7,2.5,footprint);
 		vec3 micro=texture(fabric_micro85,weave_uv).rgb;

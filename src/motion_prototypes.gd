@@ -11,6 +11,7 @@ const AUTHORS := [Dive, Attack, preload("res://src/dump_motion54.gd"),preload("r
 const MatchMotion = preload("res://src/match_motion.gd")
 const APPROACH_NAME := "approach105"
 const LIBRARY_PATH := "res://assets/active/native_motion107.res"
+const Compact=preload("res://src/compact_pass.gd")
 const Rally = preload("res://src/rally_performances.gd")
 const FORMAT := 17
 static var enabled := not "--motion-original" in OS.get_cmdline_user_args()
@@ -39,6 +40,12 @@ static func register(bank: Dictionary) -> void:
 		if not generated.has(label):
 			generated[label] = author_clip(bank[source],Rally,label)
 		bank[label] = generated[label]
+	for label in Compact.TAKES:
+		var source:String=Compact.TAKES[label][0]
+		if not bank.has(source):continue
+		if not generated.has(label):
+			generated[label]=author_clip(bank[source],Compact,label)
+		bank[label]=generated[label]
 	if bank.has("run"):
 		if not generated.has(APPROACH_NAME):generated[APPROACH_NAME]=author_clip(bank.run,preload("res://src/approach105.gd"),APPROACH_NAME)
 		bank[APPROACH_NAME]=generated[APPROACH_NAME]
@@ -69,7 +76,9 @@ static func author_clip(base, author, label: String):
 		var pose: Array[Transform3D] = normalized(base, mapped)
 		if label in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_libero_slide"] and time>clip.contact_time+.14:
 			pose=preload("res://src/defense_dive77.gd").recovery_pose(pose,normalized(base,clip.contact_time+.14),normalized(base,clip.duration-.025),clip.names,clip.parents,time,clip.contact_time,clip.duration)
-		if author == Rally:
+		if author==Compact:
+			pose=Compact.shape(pose,clip.names,clip.parents,time,clip.contact_time,clip.duration,label)
+		elif author == Rally:
 			pose = Rally.shape(pose,clip.names,clip.parents,time,clip.contact_time,clip.duration,label)
 		elif author == MatchMotion:
 			pose = MatchMotion.shape(pose, clip.names, clip.parents, time, clip.contact_time, clip.duration, label)
@@ -116,11 +125,14 @@ static func author_clip(base, author, label: String):
 	if label in ["dive_roll80","dive_roll_right80","dive_libero_side","dive_libero_side_right"]:clip.recovery_end=minf(base.duration,clip.contact_time+1.47)
 	if label in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_libero_slide"]:
 		clip.recovery_end=minf(base.recovery_end,clip.contact_time+1.10)
+	if author==Compact:
+		var impact:=normalized(clip,clip.contact_time)
+		clip.contact_offset=(impact[clip.names.find("LeftHand")].origin+impact[clip.names.find("RightHand")].origin)*.5+Vector3.UP*.07
 	return clip
 
 static func signature(bank: Dictionary) -> String:
 	var parts: Array = [FORMAT]
-	for name in NAMES+[APPROACH_NAME]+MatchMotion.STROKES.keys()+Rally.KEYS.keys():
+	for name in NAMES+[APPROACH_NAME]+MatchMotion.STROKES.keys()+Rally.KEYS.keys()+Compact.TAKES.keys():
 		if bank.has(name):
 			var clip = bank[name]
 			parts.append([name, clip.source, hash(clip.positions), hash(clip.rotations), clip.contact_time, clip.jump_boost,clip.contact_offset])
@@ -132,7 +144,7 @@ static func supplement(bank: Dictionary) -> AnimationLibrary:
 		var saved = ResourceLoader.load(LIBRARY_PATH, "AnimationLibrary")
 		if saved is AnimationLibrary and saved.get_meta("motion_signature", "") == stamp: return saved
 	var library := AnimationLibrary.new()
-	for name in NAMES+[APPROACH_NAME]+MatchMotion.STROKES.keys()+Rally.KEYS.keys():
+	for name in NAMES+[APPROACH_NAME]+MatchMotion.STROKES.keys()+Rally.KEYS.keys()+Compact.TAKES.keys():
 		if bank.has(name):
 			library.add_animation(name, Converter.make_animation(bank[name], func(time: float): return normalized(bank[name], time)))
 	library.set_meta("motion_signature", stamp)

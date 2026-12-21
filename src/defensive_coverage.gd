@@ -6,6 +6,8 @@ var targets: Dictionary={}
 var assignments: Dictionary={}
 var defending_team:=-1
 var attack_id:=-1
+var support_key: Array=[]
+var support: Dictionary={}
 
 func reset() -> void:
 	cue=""; targets.clear(); assignments.clear()
@@ -51,6 +53,16 @@ func plan(game, team: int, hit: Vector3, blockers: Array) -> Dictionary:
 		Tactics.world(team,diagonal_x,6.2 if wing!=0 else 5.7),
 		Tactics.world(team,-wing*0.55,5.0 if blockers.size()>=2 else 5.7),
 		Tactics.world(team,line_x,6.8 if wing!=0 else 5.7)]
+	# Bias the seam defender toward the open side of the actual wall.
+	if wing!=0. and not blockers.is_empty():
+		var wall_x:=0.
+		for blocker in blockers:
+			wall_x+=game.players[blocker].position.x*side
+		wall_x/=blockers.size()
+		var open_side:=clampf((hit_x-wall_x)*wing-.48,-.65,.65)*wing
+		anchors[1].x+=side*open_side
+		anchors[0].z+=side*open_side*wing*.48
+		anchors[2].z-=side*open_side*wing*.55
 	var best:=INF
 	var order: Array=[]
 	for permutation in [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]:
@@ -64,3 +76,63 @@ func plan(game, team: int, hit: Vector3, blockers: Array) -> Dictionary:
 		var i: int=back[order[lane]]
 		targets[i]=anchors[lane]; assignments[i]=["diagonal","seam","line"][lane]
 	return targets
+
+# Choose responsibilities once per flight so crossing paths cannot swap them.
+func coordinate(game, nominal:Array[Vector3], actor:int, blockers:Array) -> void:
+	var team:int=game.possession
+	var key:=[game.rally_serial,game.shot_serial,game.phase,actor,team]
+	if support_key!=key:
+		support_key=key
+		support.clear()
+		var available:Array[int]=[]
+		for i in range(team*6,team*6+6):
+			if i==actor or i in blockers or game.attack_run.landing(i,game.clock_time):
+				continue
+			if game.player_recovery_seconds(i)<=.22:
+				available.append(i)
+		if game.phase in ["ATTACK","CPU_ATTACK"]:
+			return
+		elif game.phase in ["RECEIVE","CPU_RECEIVE"]:
+			var setter:=Tactics.designated_setter(game,team)
+			var second:=Tactics.setter_position(team)
+			if setter==actor:
+				var backup:=closest(game,available,second)
+				for i in available:
+					if Tactics.libero(i,game.rotations[team],team==game.server) and game.players[i].position.distance_to(second)<5.:
+						backup=i
+				if backup>=0:
+					support[backup]=second
+					available.erase(backup)
+			# Preserve passer clearance on serve only. No pursuit during the attack.
+			if game.incoming_kind=="serve":
+				available.erase(setter)
+				available.erase(game.rebound_support)
+				var other:=closest(game,available,nominal[actor])
+				if other>=0:
+					var offset:Vector3=game.players[other].position-nominal[actor]
+					var first:float=game.players[actor].position.distance_to(nominal[actor])
+					if offset.length()<minf(3.5,first+.95):
+						var lane:=1. if offset.x>=0 else -1.
+						var hit:Vector3=game.flight_target
+						var side:=1. if team==0 else -1.
+						support[other]=Vector3(clampf(hit.x+lane*1.55,-4.,4.),0.,side*clampf(absf(hit.z)+1.1,2.,8.4))
+		elif game.phase in ["SET","CPU_SET"] and (game.out_of_system<1 or actor!=Tactics.designated_setter(game,team)):
+			for i in available:
+				var wing:=Tactics.wing_for(game,i)
+				if wing!=0. and Tactics.front(i,game.rotations[team]) and i!=game.middle_decoy.index:
+					support[i]=Tactics.world(team,wing*4.05,3.35)
+	for i in support:
+		if i in blockers or game.attack_run.landing(i,game.clock_time): continue
+		var goal:Vector3=support[i]
+		if goal.distance_to(nominal[actor])>1.2:
+			nominal[i]=goal
+
+func closest(game, candidates:Array[int], spot:Vector3) -> int:
+	var best:=-1
+	var distance:=INF
+	for i in candidates:
+		var cost:float=game.players[i].position.distance_to(spot)+game.player_recovery_seconds(i)*4.
+		if cost<distance:
+			distance=cost
+			best=i
+	return best

@@ -39,6 +39,18 @@ func build(actor):
 	body.set_shader_parameter("skin_map",Assets.texture("body_albedo88.png"))
 	body.set_shader_parameter("normal_map",Assets.texture("T_Char_Body_Generic_M_Normal.png"))
 	body.set_shader_parameter("pores",load(ROOT+"skin112.res"))
+	# Adjust only portrait binds. The shared gameplay skeleton and collar
+	# remain fixed. The neck weights blend the correction into the chest.
+	var fitted_skin:Skin=actor.body_parts.body.skin.duplicate()
+	for index in fitted_skin.get_bind_count():
+		var bone:=fitted_skin.get_bind_bone(index)
+		var joint:String=actor.skeleton.get_bone_name(bone) if bone>=0 else str(fitted_skin.get_bind_name(index))
+		if joint not in ["Head","Neck"]:continue
+		var shift:=Vector3(0.,.016,-.038) if joint=="Head" else Vector3(0.,.005,-.008)
+		var pivot:=Vector3(0.,1.736,-.015)
+		var tilt:=Basis(Vector3.RIGHT,deg_to_rad(-3.0 if joint=="Head" else -1.0))
+		var fit:=Transform3D(tilt,pivot+shift-tilt*pivot)
+		fitted_skin.set_bind_pose(index,fitted_skin.get_bind_pose(index)*fit)
 	for part in ["head","eyes","beard","hair"]:
 		var node:MeshInstance3D = preload("res://src/athlete_expression.gd").new() if part=="head" else MeshInstance3D.new()
 		node.name = "Portrait_"+part
@@ -48,7 +60,7 @@ func build(actor):
 			node.visibility_range_end = 4.5
 			node.visibility_range_end_margin = .4
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.skin = actor.body_parts.body.skin
+		node.skin = fitted_skin
 		actor.visual_root.add_child(node)
 		node.skeleton = node.get_path_to(actor.skeleton)
 		node.layers = actor.body_parts.head.layers

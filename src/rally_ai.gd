@@ -82,11 +82,9 @@ static func target(game, index: int, team: int) -> Vector3:
 		return defensive_base(game,index,team)
 	if own and setting: return opening(game,index,team)
 	if own and attacking:
-		# Only the movement target is eased between opening and coverage. This
-		# neither delays a touch nor changes a ball/animation contact schedule.
-		var individual := float(posmod(index*5+team*3,11))/10.0
-		var progress := smoothstep(0.025+individual*0.045,0.30+individual*0.12,game.phase_time)
-		return opening(game,index,team).lerp(coverage(game,index,team),progress)
+		# Hold attack lanes until the actual rebound. Keep the pipe clear.
+		if index==game.setter and game.destination==3: return coverage(game,index,team)
+		return opening(game,index,team)
 	if not own and (setting or receiving or attacking): return defensive_read(game,index,team)
 	return defensive_base(game,index,team)
 

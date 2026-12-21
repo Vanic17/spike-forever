@@ -8,7 +8,7 @@ static var peaks: Dictionary={}
 static var contacts: Dictionary={}
 static var faces: Array=[]
 static func jumping(name: String) -> bool:
-	return name.begins_with("attack") or name=="block" or name.begins_with("block_v") or name=="power"
+	return name.begins_with("attack") or name=="block" or name.begins_with("block_v") or name in ["block_press112","block_left112","block_right112"] or name=="power"
 static func correction(actor,name: String,pose: Array[Transform3D]) -> float:
 	var native: String=actor.native_clip_name(name)
 	var keys:Dictionary=preload("res://src/rally_performances.gd").KEYS

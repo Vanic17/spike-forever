@@ -908,9 +908,14 @@ func choose_receiver(team: int, point: Vector3, serve_receive: bool = false, exc
 		var stance: Vector3 = players[i].stance_for_contact("receive", point)
 		var cost: float = players[i].position.distance_to(stance)
 		if player_recovery_seconds(i) > maxf(0.05, flight_left - 0.2): cost += 50.0
-		if not serve_receive and incoming_kind=="block" and phase in ["RECEIVE","CPU_RECEIVE"]:
-			var closing:float=players[i].velocity.dot((stance-players[i].position).normalized())
-			cost-=clampf(closing,-3.,3.)*minf(.16,flight_left*.45)
+		if serve_receive or incoming_kind in ["block","net","shank","spike","soft"]:
+			var path:Vector3=stance-players[i].position
+			path.y=0.
+			var direction:=path.normalized()
+			var closing:float=players[i].velocity.dot(direction)
+			var backward:float=maxf(0.,-players[i].global_basis.z.dot(direction))
+			var balance:float=absf(players[i].velocity.cross(direction).y)
+			cost+=smoothstep(.15,.95,path.length())*(.28*backward+.055*balance-.115*clampf(closing,-3.,3.))
 		if serve_receive:
 			# Opposite stays out of reception, except the short Z4 ball in P1.
 			if r=="OPP":
@@ -951,7 +956,11 @@ func choose_setter(team: int, point: Vector3, available: float) -> int:
 			libero_arrival+=maxf(0,libero_route-players[libero].position.distance_to(libero_stance))/(Reference.run_speed()*1.10)
 			if libero_arrival+0.45<arrival and libero_arrival<=available+0.20 and player_recovery_seconds(libero)<available: return libero
 		return designated
-	if libero>=0: return libero
+	if libero>=0:
+		var interception:Vector3=players[libero].stance_for_contact("set",point)
+		var time_needed:float=preload("res://src/approach_planner.gd").seconds(players[libero],interception,Reference.run_speed()*1.1)
+		if time_needed+player_recovery_seconds(libero)<=available+.18:
+			return libero
 	# If S made the first touch and the libero is off court, another athlete
 	# can only play an emergency forearm ball. Never break consecutive touches.
 	var backup := -1
@@ -1538,6 +1547,7 @@ func select_receive_pose(index: int, point: Vector3) -> void:
 				variant="receive_broken_brace_left" if local.x>0 else "receive_broken_brace_right"
 			elif absf(local.x)>.62 and closing>1.5:
 				variant="receive_broken_skid_left" if local.x>0 else "receive_broken_skid_right"
+		variant=preload("res://src/compact_pass.gd").choose(local,incoming_kind,incoming_power,player.velocity.length(),shot_serial,variant)
 	player.select_variant("receive",variant)
 
 func second_touch_contact_action() -> String:
@@ -2311,8 +2321,9 @@ func resume_deflection(kind: String, excluded: int = -1) -> void:
 	marker.visible = true
 	var reaction: Array = Reference.data.reaction.tape if kind=="net" else Reference.data.reaction.block
 	scramble_ready[receiver] = clock_time+rng.randf_range(reaction[0],reaction[1])
-	if kind=="block":
-		scramble_ready[receiver]=minf(scramble_ready[receiver],clock_time+minf(.055,flight_left*.15))
+	if kind in ["block","net"]:
+		var read_delay := minf(.035,flight_left*.12)
+		scramble_ready[receiver]=minf(scramble_ready[receiver],clock_time+read_delay)
 		rebound_support=Tactics.designated_setter(self,possession)
 		if rebound_support==receiver or rebound_support<0 or player_recovery_seconds(rebound_support)>.25:
 			rebound_support=choose_receiver(possession,Tactics.setter_position(possession),false,receiver)
@@ -2492,6 +2503,8 @@ func move_players(dt: float) -> void:
 		var floor_plan: Dictionary=defensive_coverage.plan(self,1-possession,flight_target,blockers)
 		for index in floor_plan:
 			if index!=action_actor and not index in blockers: nominal[index]=floor_plan[index]
+	if action_actor>=0 and not incoming_out:
+		defensive_coverage.coordinate(self,nominal,action_actor,blockers)
 	var team_targets: Array[Vector3] = court_shape.arrange(self,nominal,action_actor,action,blockers)
 	if tutorial!=null and tutorial.active: tutorial.practice_targets(team_targets)
 	if phase in ["SET","CPU_SET"] and planned_direction==3: attack_run.prepare_pipe(self,team_targets)
@@ -2512,6 +2525,10 @@ func move_players(dt: float) -> void:
 				var away:=cover-receiver_stance
 				if away.length()<0.01: away=Vector3.RIGHT if index%2==0 else Vector3.LEFT
 				cover=receiver_stance+away.normalized()*1.4
+			var read:=smoothstep(.085,.225,phase_time)
+			var shift:=Vector3(flight_target.x-cover.x,0.,flight_target.z-cover.z)
+			if cover.distance_to(receiver_stance)>2.1:
+				cover+=shift.limit_length(.72)*read
 			team_targets[index]=cover
 	if phase in ["SET","CPU_SET"] and action_actor>=0:
 		team_targets[action_actor]=contact_navigation.route(self,action_actor,nominal[action_actor])
@@ -2586,7 +2603,9 @@ func move_players(dt: float) -> void:
 		p.intent.floor_cover = floor_cover
 		p.intent.observe(phase + ":" + str(shot_serial), Tactics.role_for(self,i), assignment, clock_time)
 		if rebound_support>=0 and phase in ["RECEIVE","CPU_RECEIVE"] and i in [receiver,rebound_support,hitter] and team==possession and not landing_active:
-			p.intent.react_at=minf(p.intent.react_at,clock_time+maxf(0.,.04-phase_time))
+			p.intent.react_at=minf(p.intent.react_at,clock_time+maxf(0.,.025-phase_time))
+		if i==receiver and phase in ["RECEIVE","CPU_RECEIVE"] and not late_receive and not cpu_defense.physical_miss:
+			p.intent.react_at=minf(p.intent.react_at,clock_time+maxf(0.,minf(.065,flight_left*.14)-phase_time))
 		if chasing_rebound:
 			p.intent.delay=minf(p.intent.delay,.025)
 			p.intent.react_at=minf(p.intent.react_at,clock_time+.025)
@@ -2709,6 +2728,18 @@ func move_players(dt: float) -> void:
 			accel_limit=21.
 			ramp=180.
 			response=.085
+		if i==receiver and phase in ["RECEIVE","CPU_RECEIVE"] and not late_receive and not cpu_defense.physical_miss and clock_time>=scramble_ready[i]:
+			var burst:=smoothstep(.65,2.1,arrival_distance)*(1.-smoothstep(.14,.32,phase_time))
+			var redirect:=smoothstep(.6,2.4,arrival_distance)*(1.-smoothstep(-.25,.65,p.velocity.normalized().dot(desired.normalized())))
+			burst=maxf(burst,.78*redirect)
+			ramp*=1.+.52*burst
+			accel_limit+=5.*burst
+			response=lerpf(response,.041,burst)
+		if rebound_support>=0 and team==possession and phase in ["RECEIVE","CPU_RECEIVE"] and not landing_active:
+			if i!=receiver and i in [rebound_support,hitter] and player_recovery_seconds(i)<=.05:
+				var cover_start:=1.-smoothstep(.10,.30,phase_time)
+				ramp*=1.+.38*cover_start
+				accel_limit+=3.*cover_start
 		var wanted_accel: Vector3 = ((desired.limit_length(max_speed) - p.velocity) / response).limit_length(accel_limit)
 		p.acceleration = wanted_accel if i == action_actor or (human_wall() and i in blockers) else p.acceleration.move_toward(wanted_accel, ramp * dt)
 		# Limit the requested speed, not existing momentum. A player changing

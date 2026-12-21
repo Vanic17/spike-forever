@@ -58,16 +58,17 @@ func filter(actor, clip, pose: Array[Transform3D], dt: float) -> Array[Transform
 		return reset_to(pose,actor.clip_name,actor.animation_time)
 	var switched: bool=actor.clip_name != last_clip
 	# Release smoothing progressively before IK or contact takes ownership.
-	var motion_weight := 1.0 if actor.looping else smoothstep(.105,.175,absf(actor.animation_time-clip.contact_time))
+	# Match the display skeleton to the physical pose throughout the contact window.
+	var motion_weight := 1.0 if actor.looping else smoothstep(.105,.205,absf(actor.animation_time-clip.contact_time))
 	var reach := 1.0-smoothstep(.01,.12,actor.reach_weight)
-	var upper := motion_weight * reach
+	var upper := motion_weight * lerpf(reach,1.,motion_weight)
 	var left := motion_weight * (1.0-smoothstep(.0,.08,actor.foot_weights[0]))
 	var right := motion_weight * (1.0-smoothstep(.0,.08,actor.foot_weights[1]))
 	# Continuous critically damped tracking in the target tangent space.
 	# Treat adjacent animation samples as a ramp. At an actual clip cut
 	# carry the previous angular velocity, never the delta across the cut.
 	if switched:transition_age=0.
-	var transition:=smoothstep(.0,.115,transition_age)
+	var transition:=smoothstep(.015,.205,transition_age)
 	transition_age+=dt
 	var inv_dt:=1./maxf(dt,.00001)
 	var result:=pose.duplicate()
@@ -99,7 +100,7 @@ func filter(actor, clip, pose: Array[Transform3D], dt: float) -> Array[Transform
 		var offset:=Vector3(error.x,error.y,error.z)*2.
 		if error.w<.984:
 			offset=error.get_axis()*error.get_angle()
-		var omega:=lerpf(42.,response[i],transition)
+		var omega:=lerpf(33. if kind==1 else 48.,response[i],transition)
 		var decay:=exp(-omega*dt)
 		var lag:=speed*(2./omega)
 		var displacement:=offset+lag

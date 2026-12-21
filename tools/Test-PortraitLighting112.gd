@@ -51,7 +51,8 @@ func check_flashes():
 			var screen:=root.get_texture().get_image()
 			if frame==18:screen.save_png("res://docs/graphics89-"+label+"-study%d.png"%variant)
 			# Central square stays on the face even at the ends of the arc.
-			var region:=screen.get_region(Rect2i(890,470,140,140))
+			var centre:=screen.get_size()/2
+			var region:=screen.get_region(Rect2i(centre-Vector2i(70,70),Vector2i(140,140)))
 			var white:=0
 			var average:=0.
 			for y in range(0,140,2):

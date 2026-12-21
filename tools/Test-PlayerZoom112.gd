@@ -35,7 +35,8 @@ func check_flashes():
 			game.camera.look_at(focus)
 			await settle(8 if col==0 else 4)
 			var screen:=root.get_texture().get_image()
-			var roi:=screen.get_region(Rect2i(896,476,128,128))
+			var centre_pixel:=screen.get_size()/2
+			var roi:=screen.get_region(Rect2i(centre_pixel-Vector2i(64,64),Vector2i(128,128)))
 			roi.convert(Image.FORMAT_RGBA8)
 			contact_sheet.blit_rect(roi,Rect2i(0,0,128,128),Vector2i(col*128,row*128))
 			for part in ["head","eyes","hair"]:

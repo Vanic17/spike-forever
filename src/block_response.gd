@@ -23,6 +23,27 @@ static func solve(incoming: Vector3, defender: int, strength: float, quality: fl
 		# Pressed hands remove forward momentum and drive the ball down
 		# close to the net. A flatter, deep rebound was an easy CPU dig.
 		return {"kind":"stuff_block","velocity":Vector3(incoming.x*.16+variation.x*1.1,-maxf(8.5,absf(incoming.z)*lerpf(.54,.74,seal)),outward*clampf(absf(incoming.z)*.16+variation.z*1.2,2.8,6.5)),"seal":seal}
+	# Resolve partial contacts in the plane of the hands. Keep the existing
+	# touch event for scoring, recovery planning and replay.
+	var speed:=incoming.length()
+	var shear:=incoming.x/maxf(speed,.01)
+	var angle:=edge+.48*shear
+	var rebound:=Vector3.ZERO
+	var outcome:=""
+	if absf(angle)>.64 and outside<=.91:
+		outcome="side_glance"
+		rebound=Vector3(signf(angle)*(3.1+2.3*absf(angle)),1.6+variation.y,-outward*(2.5+seal))
+	elif seal<.43 and incoming.y<-.18*speed and variation.y<.12:
+		outcome="short_drop"
+		rebound=Vector3(incoming.x*.18,clampf(incoming.y*.21,-2.8,-.4),-outward*1.65)
+	elif seal>.48 and absf(angle)<.38 and variation.z>.22:
+		outcome="deep_cover"
+		rebound=Vector3(incoming.x*.32+edge,2.1+.65*variation.y,outward*clampf(speed*.29,4.2,7.8))
+	elif seal<.48 and variation.y>.52:
+		outcome="finger_lift"
+		rebound=Vector3(incoming.x*.26+edge*1.6,3.8+variation.y,-outward*clampf(speed*.22,3.,6.))
+	if not outcome.is_empty():
+		return {"kind":"block_touch","detail":outcome,"velocity":rebound.limit_length(speed*.78),"seal":seal}
 	if absf(edge)>.72 or seal<.53 and variation.z<-.15:
 		# Marginal contacts just inside the outside fingertip can cushion the
 		# attack into the blocking team's court instead of always flying out.

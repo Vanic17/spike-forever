@@ -39,7 +39,14 @@ func configure_expression(player:Node3D, identity:int):
 	beard = adapter.portrait.pieces.beard
 	if head_index < 0:
 		head_index=athlete.skeleton.find_bone("Head")
-		if head_index>=0:rest_inverse=athlete.skeleton.get_bone_global_rest(head_index).affine_inverse()
+		if head_index>=0:
+			rest_inverse=athlete.skeleton.get_bone_global_rest(head_index).affine_inverse()
+			# Track from the same fitted head space as the visible eyes.
+			if skin!=null:
+				for index in skin.get_bind_count():
+					if skin.get_bind_bone(index)==head_index or skin.get_bind_name(index)==&"Head":
+						rest_inverse=skin.get_bind_pose(index)
+						break
 	eyes.set_shader_parameter("gaze",gaze)
 	eyes.set_shader_parameter("convergence",0.)
 	# Benches and the database preview have no live ball.
@@ -120,7 +127,8 @@ func _process(delta:float):
 	reaction=lerpf(reaction,response*gain,1.-exp(-delta*13.))
 	# Lower the upper lid a little with a downward gaze. Never start a
 	# new blink during contact, and finish any blink already in progress.
-	var tracking:=.134*smoothstep(.011,.11,gaze.y)
+	var focus:=.055 if running or exerting else .088
+	var tracking:=focus+.105*smoothstep(.011,.11,gaze.y)
 	var starting:=blink_due>0.
 	blink_due-=minf(delta,.04)
 	if exerting and starting and blink_due<=0.:blink_due=.19
