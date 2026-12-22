@@ -4,21 +4,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.000000000119683818411431,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893486756831408,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -27,21 +27,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.000000000119683818411431,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893486756831408,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -50,21 +50,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000168902261066251,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00937414914369583,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -73,21 +73,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.000000000119683818411431,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893486756831408,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -96,21 +96,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.000000000119683818411431,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893486756831408,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -119,21 +119,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.000000000119683818411431,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893486756831408,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -142,21 +142,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000168902261066251,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00937414914369583,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -165,21 +165,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000744603312341496,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.000000000119683818411431,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 30,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893486756831408,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -188,21 +188,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893485080450773,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -211,21 +211,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893485080450773,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -234,21 +234,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000166373865795322,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00937417149543762,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -257,21 +257,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893485080450773,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -280,21 +280,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893485080450773,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -303,21 +303,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893485080450773,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -326,21 +326,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000166373865795322,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00937417149543762,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -349,21 +349,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.00000000000454747350886464,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 30,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00910939741879702,
+      "maximum_step_m": 0.00893485080450773,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -372,14 +372,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
@@ -395,14 +395,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
@@ -418,14 +418,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.000000123375627936184,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
@@ -441,106 +441,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 3,
-      "fps": 30,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": false,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 0,
-      "fps": 30,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": true,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 1,
-      "fps": 30,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": true,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 2,
-      "fps": 30,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": true,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
@@ -549,6 +457,29 @@
       "manual": true,
       "maximum_step_m": 0.0,
       "phase": "ATTACK",
+      "quick": false,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
+        }
+      ],
+      "direction": 0,
+      "fps": 30,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
       "quick": true,
       "rejects": []
     },
@@ -556,14 +487,83 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
+        }
+      ],
+      "direction": 1,
+      "fps": 30,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
+      "quick": true,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.000000123375627936184,
+          "hands": "(0.0, 3.308359, 1.800053)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
+        }
+      ],
+      "direction": 2,
+      "fps": 30,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
+      "quick": true,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
+        }
+      ],
+      "direction": 3,
+      "fps": 30,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
+      "quick": true,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
@@ -579,14 +579,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
@@ -602,14 +602,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000427144186687656,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
@@ -625,14 +625,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
@@ -648,14 +648,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
@@ -671,14 +671,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
@@ -694,14 +694,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000427144186687656,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.599842236600331,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
@@ -717,14 +717,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
@@ -740,21 +740,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981975078583,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -763,21 +763,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981975078583,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -786,21 +786,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.000000119582438173893,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00249862624332309,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -809,21 +809,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981975078583,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -832,21 +832,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981975078583,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -855,21 +855,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981975078583,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -878,21 +878,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.000000119582438173893,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00249862624332309,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -901,21 +901,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000260724846157245,
-          "hands": "(-0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000757026441533526,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 120,
       "left_handed": false,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981975078583,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -924,21 +924,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000384497411687335,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981649115682,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -947,21 +947,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000384497411687335,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981649115682,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -970,21 +970,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.00000011933433086142,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00249863229691982,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -993,21 +993,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000384497411687335,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981649115682,
       "phase": "ATTACK",
       "quick": false,
       "rejects": []
@@ -1016,21 +1016,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000384497411687335,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981649115682,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -1039,21 +1039,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000384497411687335,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981649115682,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -1062,21 +1062,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.00000011933433086142,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00249863229691982,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -1085,21 +1085,21 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.00000000384497411687335,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
       "fps": 120,
       "left_handed": true,
       "manual": false,
-      "maximum_step_m": 0.00242800405249,
+      "maximum_step_m": 0.00237981649115682,
       "phase": "ATTACK",
       "quick": true,
       "rejects": []
@@ -1108,14 +1108,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
@@ -1131,14 +1131,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
@@ -1154,14 +1154,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.000000123375627936184,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
@@ -1177,106 +1177,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 3,
-      "fps": 120,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": false,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 0,
-      "fps": 120,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": true,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 1,
-      "fps": 120,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": true,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
-        }
-      ],
-      "direction": 2,
-      "fps": 120,
-      "left_handed": false,
-      "manual": true,
-      "maximum_step_m": 0.0,
-      "phase": "ATTACK",
-      "quick": true,
-      "rejects": []
-    },
-    {
-      "contacts": [
-        {
-          "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000149057086673565,
-          "hands": "(0.0, 3.30758, 1.8)",
-          "player": 5,
-          "role": "S",
-          "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
@@ -1285,6 +1193,29 @@
       "manual": true,
       "maximum_step_m": 0.0,
       "phase": "ATTACK",
+      "quick": false,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
+        }
+      ],
+      "direction": 0,
+      "fps": 120,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
       "quick": true,
       "rejects": []
     },
@@ -1292,14 +1223,83 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
+        }
+      ],
+      "direction": 1,
+      "fps": 120,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
+      "quick": true,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.000000123375627936184,
+          "hands": "(0.0, 3.308359, 1.800053)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
+        }
+      ],
+      "direction": 2,
+      "fps": 120,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
+      "quick": true,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000150208450122591,
+          "hands": "(-0.0, 3.307088, 1.799967)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
+        }
+      ],
+      "direction": 3,
+      "fps": 120,
+      "left_handed": false,
+      "manual": true,
+      "maximum_step_m": 0.0,
+      "phase": "ATTACK",
+      "quick": true,
+      "rejects": []
+    },
+    {
+      "contacts": [
+        {
+          "action": "dump",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
+          "player": 5,
+          "role": "S",
+          "rotation": 3,
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
@@ -1315,14 +1315,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
@@ -1338,14 +1338,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000427144186687656,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
@@ -1361,14 +1361,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
@@ -1384,14 +1384,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 0,
@@ -1407,14 +1407,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 1,
@@ -1430,14 +1430,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(0.0, 3.308359, 1.800053)",
+          "gap": 0.0000000427144186687656,
+          "hands": "(0.0, 3.308359, 1.800053)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.59984223660033,
+          "variant": "set_disguise_back"
         }
       ],
       "direction": 2,
@@ -1453,14 +1453,14 @@
       "contacts": [
         {
           "action": "dump",
-          "ball": "(-0.0, 3.30758, 1.8)",
-          "gap": 0.0000000298068698612042,
-          "hands": "(0.0, 3.30758, 1.8)",
+          "ball": "(-0.0, 3.307088, 1.799967)",
+          "gap": 0.0000000073308967785124,
+          "hands": "(-0.0, 3.307088, 1.799967)",
           "player": 5,
           "role": "S",
           "rotation": 3,
-          "time": 0.6,
-          "variant": "set_disguise81"
+          "time": 0.600099703235689,
+          "variant": "set_disguise_front"
         }
       ],
       "direction": 3,
@@ -1473,7 +1473,7 @@
       "rejects": []
     }
   ],
-  "checks": 3662,
+  "checks": 3710,
   "failures": [],
   "native": true,
   "pass": true

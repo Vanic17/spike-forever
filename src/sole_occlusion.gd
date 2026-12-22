@@ -29,7 +29,7 @@ func setup(match_game) -> void:
 		for side in ["Left", "Right"]:
 			var bone: int = actor.skeleton.find_bone(side + "Foot")
 			if bone >= 0:
-				bindings.append({"actor":actor, "bone":bone, "toe":actor.skeleton.find_bone(side+"ToeBase")})
+				bindings.append({"side":0 if side=="Left" else 1,"actor":actor, "bone":bone, "toe":actor.skeleton.find_bone(side+"ToeBase")})
 	instances.instance_count = bindings.size() + bodies.size()
 	instances.custom_aabb = AABB(Vector3(-10, 0, -15), Vector3(20, .07, 30))
 	multimesh = instances
@@ -60,7 +60,8 @@ func _process(_dt: float) -> void:
 			ground.x+=axis.x*.52
 			ground.z+=axis.z*.52
 			elevation=minf(elevation,maxf(0.,toe.y-.055))
-		var alpha := .51 * (1.0 - smoothstep(.025, .34, elevation))
+		var support:float=actor.foot_weights[bindings[i].side]
+		var alpha := (.47+.14*support) * (1.0 - smoothstep(.025, .34, elevation))
 		if absf(ground.x) > 9.17 or absf(ground.z) > 14.38:
 			alpha = 0.0
 		var depth := .31 + minf(.12, elevation * .36)

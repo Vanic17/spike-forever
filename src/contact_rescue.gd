@@ -18,7 +18,8 @@ static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
 		if other!=index: samples.append_array(game.compute_footprint_points(other))
 	var pursuit: bool = preload("res://src/defense_read107.gd").chase(game,index)
 	var variants: Array = VARIANTS
-	if pursuit:
+	var expanded_defense:bool=game.match_motion_enabled()
+	if pursuit or (expanded_defense and game.incoming_kind in ["spike","soft","tip","block"]):
 		var lateral: Vector3 = player.global_basis.inverse() * (game.flight_target-player.position)
 		var side_save := "dive_libero_side" if lateral.x > 0 else "dive_libero_side_right"
 		variants = [side_save, "dive_libero_slide", "dive_libero_sprint"] + VARIANTS if absf(lateral.x) > .85 else ["dive_libero_sprint"] + VARIANTS
@@ -91,7 +92,9 @@ static func commit(game, plan: Dictionary, second_touch: bool = false) -> void:
 	var index: int=plan.index
 	var player=game.players[index]
 	var chosen:String=plan.variant
-	if game.match_motion_enabled(): chosen=preload("res://src/rally_performances.gd").alternate(chosen,game.shot_serial)
+	if game.match_motion_enabled():
+		chosen=preload("res://src/libero_sequences.gd").dive(chosen,game.shot_serial)
+	if game.match_motion_enabled() and chosen==plan.variant: chosen=preload("res://src/rally_performances.gd").alternate(chosen,game.shot_serial)
 	player.select_variant("dive",chosen)
 	player.dive_yaw=plan.yaw
 	game.dive_motions[index]={"origin":player.position,"stance":plan.stance,"start_time":plan.begin,"source_time":plan.begin,"duration":plan.seconds,"elapsed":0.0,"yaw":plan.yaw,"initial_yaw":player.rotation.y,"action":"dive","committed":plan.begin>=0,"second_touch":second_touch}

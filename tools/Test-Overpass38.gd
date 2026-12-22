@@ -17,21 +17,30 @@ func run() -> void:
 			game.ball_pos=game.Tactics.world(1-team,0,1.5); game.ball_pos.y=1.2
 			game.incoming_kind="overpass"; game.incoming_power=0.18; game.out_of_system=-1
 			var landing: Vector3=game.Tactics.world(team,0,2.0); landing.y=0.105
-			var before: int=game.test_contacts; var score_before: int=game.scores[team]
+			game.input_team=team
 			game.send_to_court(1-team,landing,1.8)
-			assert(game.phase in ["ATTACK","CPU_ATTACK"] and game.armed and game.charge==1 and game.overpass_attack_team==team,"Reachable overpass must arm an automatic full-power first touch for either team")
-			assert(game.scores[team]==score_before,"Scheduling an overpass must not award a point")
-			for frame in 360:
-				if game.test_contacts>before: break
-				game.step(1.0/120)
-			assert(game.test_contacts==before+1 and game.last_power==1.0 and game.winner_team==team,"Automatic overpass kill needs a real authored hand contact at 100 percent")
-			assert(game.scores[team]==score_before,"The actual kill contact still must not award a point in the air")
-			assert(game.incoming_kind=="spike" and is_equal_approx(game.incoming_power,1),"CPU overpass must not randomly select a soft shot")
-			assert(game.contact_log.back().gap<=0.18)
-			for frame in 480:
-				if game.phase=="POINT": break
-				game.step(1.0/120)
-			assert(game.phase=="POINT" and game.scores[team]==score_before+1,"The kill must score once through a real floor trajectory")
+			if game.phase not in ["RECEIVE","CPU_RECEIVE"] or game.overpass_attack_team!=-1:
+				push_error("A returned pass must start in reception")
+				quit(1)
+				return
+			if team==0 and rotation%2==0:
+				game.clock_time=game.receive_deadline-.04
+				game.press_action("action")
+				if not game.armed or game.phase!="RECEIVE":
+					push_error("Cross must arm the first touch")
+					quit(1)
+					return
+			else:
+				game.press_action("dump")
+				if team==0 and (game.phase!="ATTACK" or game.overpass_attack_team!=team or not game.armed):
+					push_error("Circle must arm the reachable direct attack")
+					quit(1)
+					return
+				if team==1 and game.phase!="CPU_RECEIVE":
+					push_error("The CPU must continue in reception")
+					quit(1)
+					return
 			cases+=1
-	print("OVERPASS38 PASS: ",cases," automatic full-power kills / all rotations / both teams / actual hand contact / point at ground only")
-	game.free(); quit()
+	print("OVERPASS CHOICE PASS ",cases," rotations and sides")
+	game.free()
+	quit()

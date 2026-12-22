@@ -42,6 +42,7 @@ var _interlude_left := -1.0
 var _shoe_cooldown := 0.0
 var _step_cooldown := 0.0
 var _point_cooldown := 0.0
+var rally_age := 0.0
 var _rally_mix_live := false
 var _home_point := false
 var _audience_ducked := false
@@ -58,6 +59,7 @@ func _ready() -> void:
 			if FileAccess.file_exists(path):
 				var stream := AudioStreamWAV.load_from_file(path)
 				if stream: banks[action].append(stream)
+	banks["tape"]=banks["block"]
 	banks["tip"]=banks["set"]
 	_load_manifest(ARENA_MANIFEST, "res://assets/audio/arena/")
 	_load_manifest(LONG_MANIFEST, "res://assets/audio/arena39/")
@@ -317,6 +319,7 @@ func _start_rhythm() -> void:
 func _begin_rally() -> void:
 	if _rally_mix_live: return
 	_rally_mix_live = true
+	rally_age = 0.
 	for player in rhythm_players:
 		var state: Dictionary = channel_states.get(player.get_instance_id(), {})
 		if state.is_empty(): continue
@@ -353,6 +356,13 @@ func _process(dt: float) -> void:
 	_step_cooldown = maxf(0, _step_cooldown - dt)
 	_point_cooldown = maxf(0, _point_cooldown - dt)
 	_advance_channels(dt)
+	rally_age = rally_age+dt if _rally_mix_live else 0.
+	var lift := smoothstep(5.,21.,rally_age)*4.5
+	for bed in ambient_players:
+		var id := bed.get_instance_id()
+		if channel_states.has(id) and not envelopes.has(id):
+			var gain:float = channel_states[id].base_gain + lift - (3. if _audience_ducked else 0.)
+			bed.volume_db = move_toward(bed.volume_db,gain,dt*3.)
 	_ambient_left -= dt
 	if _ambient_left <= 0: _start_ambient()
 	var ducked := false
@@ -449,6 +459,19 @@ func _spatial(action: String, point: Vector3, intensity: float, source_banks: Di
 	voice.global_position = point
 	voice.pitch_scale = random.randf_range(0.97, 1.03)
 	voice.volume_db = lerpf(-7, 3, intensity)
+	match action:
+		"tape":
+			voice.pitch_scale *= .67
+			voice.volume_db -= 6.
+		"block":
+			voice.pitch_scale *= lerpf(1.38,1.,intensity)
+		"set":
+			voice.pitch_scale *= 1.14
+			voice.volume_db -= 3.
+		"receive":
+			voice.pitch_scale *= .91
+		"bounce":
+			voice.pitch_scale *= lerpf(1.12,.84,intensity)
 	if action=="tip":voice.volume_db-=11.0;voice.pitch_scale*=.95
 	if action == "step": voice.volume_db -= 8
 	if action == "sneaker": voice.volume_db -= 2

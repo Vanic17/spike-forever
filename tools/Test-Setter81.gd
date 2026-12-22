@@ -42,7 +42,7 @@ func run():
 							var previous: Vector3=p.position;game.step(1.0/fps)
 							max_step=maxf(max_step,previous.distance_to(p.position))
 							if p.clip_name=="dump":check(p.animation_time>=previous_time-.015,"No jump rewind "+label+str([previous_time,p.animation_time,game.flight_left]));previous_time=p.animation_time
-						var contacts: Array=game.contact_log.filter(func(row):return int(row.player)==index and row.variant=="set_disguise81")
+						var contacts: Array=game.contact_log.filter(func(row):return int(row.player)==index and row.variant in ["set_disguise_front","set_disguise_back"])
 						check(contacts.size()==1,"One physical two-hand contact "+label)
 						check(game.touches[0]==2 and game.phase=="ATTACK","Set reaches attacker as second touch "+label)
 						check(max_step<game.Reference.run_speed()*1.2/fps+.01,"No actor teleport "+label)

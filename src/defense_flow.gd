@@ -8,6 +8,8 @@ var driven := false
 var pressure := 0.0
 var lean := 0.0
 var drive := 0.0
+var chasing := false
+var sprint := 0.0
 var brake := 0.0
 
 func read_play(game, index: int, blockers: Array):
@@ -42,8 +44,8 @@ static func rise_time(time: float, contact: float, boost: float) -> float:
 
 static func rise_boost(variant: String) -> float:
 	match variant:
-		"dive_libero_side", "dive_libero_side_right", "dive_libero_slide","dive_lateral","dive_lateral_right","dive_brake": return .21
-		"dive_rebound","dive_libero_floor", "dive_libero_sprint": return .32
+		"dive_guard_side","dive_guard_side_right","dive_guard_slide","dive_guard_roll","dive_guard_roll_right","dive_libero_side", "dive_libero_side_right", "dive_libero_slide","dive_lateral","dive_lateral_right","dive_brake": return .21
+		"dive_guard_extend","dive_guard_floor","dive_rebound","dive_libero_floor", "dive_libero_sprint": return .32
 		_: return 0.
 
 static func remaining(time: float, finish: float, contact: float, boost: float) -> float:
@@ -69,12 +71,24 @@ func animate(actor, clip, pose: Array[Transform3D], dt: float, local_speed: Vect
 	if actor.post_point or actor.block_ready_stance:
 		return
 	var blend := 1.0 - smoothstep(0., actor.blend_duration, actor.blend_left)
+	var sprint_goal:=drive*(1.-brake) if chasing and actor.looping else 0.
+	sprint=lerpf(sprint,sprint_goal,1.-exp(-dt*13.))
 	if actor.looping:
+		if sprint>.005:
+			var weight:=sprint*blend
+			var forward:=clampf(local_speed.z/4.,-1.,1.)
+			var tilt:=Basis(Vector3.RIGHT,.19*forward*weight)*Basis(Vector3.BACK,-.14*lean*weight)
+			actor.rotate_subtree(pose,clip.names.find("Spine1"),tilt,clip.parents)
+			for side in ["Left","Right"]:
+				var arm:int=clip.names.find(side+"Arm")
+				var hand:int=clip.names.find(side+"Hand")
+				var swing:=clampf((pose[hand].origin.z-pose[arm].origin.z)*2.,-1.,1.)
+				actor.rotate_subtree(pose,arm,Basis(Vector3.RIGHT,-.21*swing*weight),clip.parents)
 		if pressure > .008 and action not in ["serve_idle", "relaxed", "block_ready"]:
 			split_step(actor, clip, pose, pressure * blend, speed)
 		return
 	var t: float = actor.animation_time - clip.contact_time
-	if action == "receive":
+	if action == "receive" and actor.variant_names.get("receive")!="receive_open_hands":
 		pass_motion(actor, clip, pose, t, blend)
 	elif action in ["dive", "recovery"]:
 		floor_motion(actor, clip, pose, t, blend)
@@ -111,6 +125,8 @@ func pass_motion(actor, clip, pose: Array[Transform3D], t: float, blend: float):
 	# A serve has a quiet platform and a prolonged finish. A driven ball
 	# loads one leg, then recoils toward the supporting hip.
 	var variant: String = actor.variant_names.get("receive", "")
+	var irregular:Dictionary=preload("res://src/scramble_motion.gd").KEYS
+	if irregular.has(variant):variant=irregular[variant][0]
 	var profiles:Dictionary=preload("res://src/rally_performances.gd").KEYS
 	if profiles.has(variant):variant=profiles[variant][0]
 	var strokes: Dictionary = preload("res://src/match_motion.gd").STROKES

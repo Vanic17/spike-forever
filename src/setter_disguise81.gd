@@ -11,20 +11,21 @@ static func request(game,quick: bool) -> bool:
 	var p=game.players[game.setter]
 	if game.Tactics.libero(game.setter,game.rotations[game.possession],game.possession==game.server):return false
 	if not game.Tactics.front(game.setter,game.rotations[game.possession]) and absf(p.position.z)<3.05:return false
-	var clip=p.source_clips.get("set_disguise81")
+	var variant:="set_disguise_back" if game.set_dir==2 else "set_disguise_front"
+	var clip=p.source_clips.get(variant)
 	if clip==null:return false
-	var hit: Dictionary=game.BallFlight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,clip.contact_offset.y,game.flight_gravity)
+	var hit: Dictionary=game.BallFlight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,clip.contact_offset.y*p.height_scale90,game.flight_gravity)
 	# Leave time for a real plant/takeoff. A late command must never insert an
 	# already-airborne pose into an otherwise grounded push animation.
 	var minimum: float=maxf(.28,(clip.contact_time-clip.takeoff_time)/1.15+.045)
 	if hit.is_empty() or hit.seconds<minimum:return false
-	var offset: Vector3=clip.contact_offset
+	var offset: Vector3=clip.contact_offset*p.height_scale90
 	if p.left_handed:offset.x=-offset.x
 	var stance: Vector3=hit.point-Basis(Vector3.UP,PI if game.possession==0 else 0.0)*offset;stance.y=0
 	if stance.distance_to(p.position)>hit.seconds*game.Reference.run_speed()+.55:return false
 	if stance.z*(1 if game.possession==0 else -1)<.25:return false
-	p.select_variant("dump","set_disguise81")
-	if p.variant_names.get("dump","")!="set_disguise81":return false
+	p.select_variant("dump",variant)
+	if p.variant_names.get("dump","")!=variant:return false
 	game.setter_disguise=true;game.setter_dump=false;game.setter_spike=false;game.setter_action="dump"
 	game.plan_attack(game.set_dir,quick)
 	game.flight_target=hit.point;game.flight_left=hit.seconds;p.target=stance

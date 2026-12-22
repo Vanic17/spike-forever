@@ -14,6 +14,7 @@ const Reference = preload("res://src/reference_style.gd")
 const RallyAI = preload("res://src/rally_ai.gd")
 const CourtShape = preload("res://src/court_shape.gd")
 const MiddleDecoy = preload("res://src/middle_decoy.gd")
+const Scramble=preload("res://src/scramble_motion.gd")
 const RallyMoves = preload("res://src/rally_performances.gd")
 var service_counts := {"power":0,"float":0}
 const MatchMotion = preload("res://src/match_motion.gd")
@@ -618,6 +619,10 @@ func press_action(button: String = "action") -> void:
 		if human_wall() and input_team==wall_team() and button=="action": jump_manual_wall()
 		return
 	var action_phase:=phase.trim_prefix("CPU_") if network_match() else phase
+	if action_phase=="RECEIVE" and incoming_kind=="overpass" and button=="dump":
+		if airborne and not armed and not late_receive and human_team(possession):
+			if not prepare_overpass_attack(): notice("ATTACCO DIRETTO FUORI PORTATA",.7)
+		return
 	if button=="second":
 		if action_phase=="SET" and not preload("res://src/setter_second96.gd").request(self):notice("SECONDA NON DISPONIBILE",.7)
 		return
@@ -950,46 +955,32 @@ func choose_receiver(team: int, point: Vector3, serve_receive: bool = false, exc
 
 func choose_setter(team: int, point: Vector3, available: float) -> int:
 	var designated := Tactics.designated_setter(self,team)
-	var libero := -1
+	var speed := Reference.run_speed()*1.10
+	var best := -1
+	var best_cost := INF
+	var primary_time := INF
 	for i in range(team*6,team*6+6):
-		if i!=receiver and Tactics.libero(i,rotations[team],team==server): libero=i
-	var stance: Vector3 = players[designated].stance_for_contact("set",point)
-	var recovery: float=player_recovery_seconds(designated)
-	var arrival: float=preload("res://src/approach_planner.gd").seconds(players[designated],stance,Reference.run_speed()*1.10)+recovery
-	var route_length: float=contact_navigation.length_for(self,designated,stance)
-	arrival+=maxf(0,route_length-players[designated].position.distance_to(stance))/(Reference.run_speed()*1.10)
-	if designated!=receiver:
-		# Keep S on an ordinary playable pass, including the small flight
-		# extension already used by reception. L is an emergency replacement,
-		# not the winner of a nearest-player race.
-		if recovery<=maxf(0.05,available-0.12) and arrival<=available+0.40: return designated
-		if libero>=0:
-			var libero_stance: Vector3=players[libero].stance_for_contact("set",point)
-			var libero_arrival: float=preload("res://src/approach_planner.gd").seconds(players[libero],libero_stance,Reference.run_speed()*1.10)+player_recovery_seconds(libero)
-			var libero_route: float=contact_navigation.length_for(self,libero,libero_stance)
-			libero_arrival+=maxf(0,libero_route-players[libero].position.distance_to(libero_stance))/(Reference.run_speed()*1.10)
-			if libero_arrival+0.45<arrival and libero_arrival<=available+0.20 and player_recovery_seconds(libero)<available: return libero
-		return designated
-	if libero>=0:
-		var interception:Vector3=players[libero].stance_for_contact("set",point)
-		var time_needed:float=preload("res://src/approach_planner.gd").seconds(players[libero],interception,Reference.run_speed()*1.1)
-		if time_needed+player_recovery_seconds(libero)<=available+.18:
-			return libero
-	# If S made the first touch and the libero is off court, another athlete
-	# can only play an emergency forearm ball. Never break consecutive touches.
-	var backup := -1
-	var distance := INF
-	for i in range(team * 6, team * 6 + 6):
 		if i == receiver: continue
-		var candidate: float = players[i].position.distance_to(point)
-		if player_recovery_seconds(i) > maxf(0.05, available - 0.2): candidate += 50.0
-		if Tactics.libero(i,rotations[team],team==server): candidate -= 1.0
-		if Tactics.front(i,rotations[team]): candidate += 1.0
-		if candidate < distance:
-			distance = candidate
-			backup = i
-	if not self_test: notice("ALZATA DI EMERGENZA", 0.8)
-	return backup
+		var specialist := i == designated or Tactics.libero(i,rotations[team],team==server)
+		var action := "set" if specialist and pass_quality >= .32 else "receive"
+		var stance:Vector3 = players[i].stance_for_contact(action,point)
+		var route:float = contact_navigation.length_for(self,i,stance)
+		var detour:float = maxf(0.,route-players[i].position.distance_to(stance))
+		var arrival:float = preload("res://src/approach_planner.gd").seconds(players[i],stance,speed)
+		arrival += player_recovery_seconds(i)+detour/speed
+		if i == designated:
+			primary_time = arrival
+		var cost := arrival
+		if not specialist:
+			cost += .06 if arrival < available-.1 else .015
+		if best < 0 or cost < best_cost:
+			best_cost = cost
+			best = i
+	var grace := .04 if pass_quality < .62 else .18
+	if designated != receiver and primary_time <= available+grace:
+		return designated
+	return best
+
 
 func return_to_main_menu() -> void:
 	if report100!=null:report100.reset()
@@ -1158,7 +1149,7 @@ func validate_contact(index: int, action: String) -> bool:
 	player.reach_weight = 1
 	player.reach_action = action
 	player.prepare_contact(action, 0, true)
-	var disguised: bool=player.variant_names.get(action,"")=="set_disguise81"
+	var disguised: bool=player.variant_names.get(action,"") in ["set_disguise81","set_disguise_front","set_disguise_back"]
 	var actual: Vector3 = player.current_hand(action=="dump" and not disguised)
 	if player.triangle_second98(action):actual=player.current_hand(player.variant_names.dump=="dump_down96")+player.global_basis*Vector3(-.08,0,0)
 	if player.variant_names.get(action,"")=="set_first96":actual=player.current_hand(player.left_handed)+Vector3.UP*.13
@@ -1175,6 +1166,7 @@ func validate_contact(index: int, action: String) -> bool:
 	if match_audio:
 		var sound := "serve" if action in ["float","power"] else ("receive" if action in ["receive","recovery","dive"] else ("set" if action in ["set","fast_set","dump"] else action))
 		if action=="attack" and attack_tip:sound="tip"
+		if action=="receive" and player.variant_names.get(action)=="receive_open_hands":sound="set"
 		match_audio.contact(sound,ball_pos,0.7)
 	return true
 
@@ -1304,6 +1296,20 @@ func receive_ball() -> void:
 	if cpu_team(possession) and incoming_kind in ["serve","spike","soft","block"]: q=cpu_defense.quality(q,incoming_power)
 	if use_player_stats: q=PlayerStats.touch_quality(q,PlayerStats.rating(self,receiver,"ricezione" if incoming_kind=="serve" else "difesa"))
 	q=match_management.quality(receiver,q)
+	var drift := Vector3.ZERO
+	if action == "receive" and not elite_serve_read and q > .08 and q <= .95:
+		var actor = players[receiver]
+		var offset:Vector3 = ball_pos-actor.position
+		var lateral:Vector3 = actor.global_basis.x
+		var reach := offset.dot(lateral)
+		var momentum:float = actor.velocity.dot(lateral)
+		var stretch := smoothstep(.34,1.05,absf(reach))
+		var braking := smoothstep(1.7,6.,absf(momentum))
+		var wrong_way := smoothstep(.1,2.4,-reach*momentum)
+		var imbalance := clampf(.52*stretch+.28*braking+.35*wrong_way,0.,1.)
+		q = maxf(.081,q-.16*imbalance)
+		drift = lateral*(reach*.78+.11*momentum)*imbalance
+		drift.z += (1. if possession==0 else -1.)*.86*imbalance
 	if elite_serve_read: q = maxf(q, .98)
 	if incoming_kind=="shank" and touches[possession]==1:
 		setter=receiver; pass_quality=maxf(q,0.25); input_quality=pass_quality; out_of_system=-1
@@ -1368,13 +1374,16 @@ func receive_ball() -> void:
 	var dispersion := (1-q)*lerpf(2.6,6.0,clampf(inverse_lerp(0.65,0.1,q),0,1))
 	var target := Vector3(rng.randf_range(-dispersion,dispersion),contact_height("set"),side*(1.5+rng.randf_range(0,dispersion)))
 	target=preload("res://src/shot_variation.gd").pass_target(self,target,q)
+	if drift != Vector3.ZERO:
+		target.x = clampf(target.x+drift.x,-5.7,5.7)
+		target.z = side*clampf(side*(target.z+drift.z),.62,8.6)
 	# A truly perfect first ball gives the setter a tight, attackable contact.
 	# Reserve it before launch: never pull an already flying ball to the tape.
 	if q>.95:target.z=side*rng.randf_range(.68,.78)
 	target=preload("res://src/setter_access.gd").clear_target(self,target)
 	var seconds := Reference.receive_seconds(q,q<0.5)
-	seconds=preload("res://src/setter_access.gd").pass_seconds(self,target,seconds)
 	setter = choose_setter(possession,target,seconds)
+	seconds=preload("res://src/setter_access.gd").pass_seconds(self,target,seconds,setter,"set" if Tactics.role_for(self,setter) in ["S","L"] else "receive")
 	players[setter].setting_yaw = -PI/2 if possession==0 else PI/2
 	out_of_system = RallyAI.system_quality(target,Tactics.role_for(self,setter)=="S")
 	if Tactics.role_for(self,setter) not in ["S","L"]: out_of_system=-1
@@ -1530,6 +1539,9 @@ func plan_attack(direction: int, quick: bool) -> void:
 			if match_motion_enabled():
 				variant = MatchMotion.attack(variant,planned_direction,pass_quality,shot_serial,not Tactics.front(planned_hitter,rotations[possession]),middle_wide)
 				variant = RallyMoves.alternate(variant,shot_serial,pass_quality<.76 or out_of_system>=0)
+				if pass_quality>=.58:
+					var lane:="pipe" if planned_direction==3 or not Tactics.front(planned_hitter,rotations[possession]) else ("mid" if planned_direction==1 else ("opp" if planned_direction==2 else "pin"))
+					variant=Scramble.choose(variant,lane,shot_serial,pass_quality<.79 or out_of_system>=0)
 			players[planned_hitter].select_variant("attack",variant)
 		var back := planned_direction == 2
 		var speed: float = players[setter].velocity.length()
@@ -1540,6 +1552,8 @@ func plan_attack(direction: int, quick: bool) -> void:
 			quick_variant = MatchMotion.setting(quick_variant,back,speed,pass_quality,shot_serial,true)
 			normal = RallyMoves.alternate(normal,shot_serial,speed>1.6 or pass_quality<.73)
 			quick_variant = RallyMoves.alternate(quick_variant,shot_serial,speed>1.6)
+			normal=Scramble.choose(normal,"back" if back else "front",shot_serial,speed>1.6 or pass_quality<.73)
+			quick_variant=Scramble.choose(quick_variant,"reverse" if back else "quick",shot_serial,speed>1.6)
 		players[setter].select_variant("set",normal)
 		players[setter].select_variant("fast_set",quick_variant)
 
@@ -1569,6 +1583,8 @@ func select_receive_pose(index: int, point: Vector3) -> void:
 			elif absf(local.x)>.62 and closing>1.5:
 				variant="receive_broken_skid_left" if local.x>0 else "receive_broken_skid_right"
 		variant=preload("res://src/compact_pass.gd").choose(local,incoming_kind,incoming_power,player.velocity.length(),shot_serial,variant)
+		variant=Scramble.receive(variant,local,incoming_kind,incoming_power,player.velocity.length(),shot_serial)
+		variant=preload("res://src/libero_sequences.gd").receive(variant,local,incoming_kind,incoming_power,player.velocity.length(),shot_serial)
 	player.select_variant("receive",variant)
 
 func second_touch_contact_action() -> String:
@@ -1760,8 +1776,8 @@ func attack_ball() -> void:
 	var crowded_contact:bool=attack_run.flying(hitter) and attack_run.rushed
 	attack_run.finish(self,hitter)
 	last_touch = attacker
-	var automatic_overpass:=overpass_attack_team==attacker
-	var requested_power := 1.0 if automatic_overpass else (charge if human_team(attacker) else RallyAI.cpu_attack_power(self))
+	var direct_overpass:=overpass_attack_team==attacker
+	var requested_power := 1.0 if direct_overpass else (charge if human_team(attacker) else RallyAI.cpu_attack_power(self))
 	var power := clampf(requested_power, 0, 1)
 	if out_of_system<0 and human_team(attacker): power*=0.72
 	var precision := Timing.precision(power)
@@ -1775,7 +1791,7 @@ func attack_ball() -> void:
 	# would continue past the chosen corner when no defender touches the ball.
 	var target := Vector3(signf(aim.x) * 3.85 if absf(aim.x) > 0.3 else 0.0, 0.105, s * (8.0 if aim.y < -0.3 else (3.3 if aim.y > 0.3 else 5.0)))
 	var soft := power < 0.18
-	if crowded_contact and human_team(attacker) and not automatic_overpass and not attack_tip and requested_power<=.55:
+	if crowded_contact and human_team(attacker) and not direct_overpass and not attack_tip and requested_power<=.55:
 		soft=true
 		target.z=s*clampf(absf(target.z),3.7,6.6)
 	if cpu_team(attacker) or demo:
@@ -1783,11 +1799,11 @@ func attack_ball() -> void:
 		target = choice.target
 		soft = choice.soft
 		power = choice.power
-		if crowded_contact and not automatic_overpass and not attack_tip and power<.92:
+		if crowded_contact and not direct_overpass and not attack_tip and power<.92:
 			power=minf(power,.56)
 			soft=true
 			target.z=s*clampf(absf(target.z),3.7,6.6)
-	if automatic_overpass:
+	if direct_overpass:
 		# A reachable overpass is a committed first-touch kill. Keep the
 		# authored contact, normal full-power trajectory and physical scoring.
 		soft=false
@@ -1801,7 +1817,7 @@ func attack_ball() -> void:
 		target=tutorial.coach_attack_target(); soft=false
 	var winning_attack: bool=PlayerStats.perfect(requested_power,PlayerStats.green_low(self,false)) if use_player_stats else Timing.winning_power(requested_power)
 	winner_team=attacker if winning_attack and hitter_action=="attack" else -1
-	var tired_attack: float=0.0 if automatic_overpass or hitter_action!="attack" else match_management.risk(hitter)*(1.0-smoothstep(.90,1.0,requested_power))
+	var tired_attack: float=0.0 if direct_overpass or hitter_action!="attack" else match_management.risk(hitter)*(1.0-smoothstep(.90,1.0,requested_power))
 	if (requested_power > 1.00001 and rng.randf()<Timing.attack_risk(requested_power,attack_tip)) or (tired_attack>0 and rng.randf()<tired_attack):
 		target.z = s * (10.8 + minf(requested_power - 1, 2) * 4)
 		fault_flight(target, Reference.attack_seconds(1.0,0.0,false,false)/maxf(.25,requested_power))
@@ -1837,7 +1853,7 @@ func attack_ball() -> void:
 	elif requested_power>1.0: seconds/=requested_power
 	if tutorial!=null and tutorial.active and tutorial.category=="block": seconds=tutorial.coach_seconds(target,seconds)
 	send_to_court(attacker,target,seconds)
-	if automatic_overpass: log_rally_event("overpass_kill",{"hitter":hitter,"power":requested_power,"seconds":seconds})
+	if direct_overpass: log_rally_event("overpass_kill",{"hitter":hitter,"power":requested_power,"seconds":seconds})
 	overpass_attack_team=-1
 	log_rally_event(incoming_kind,{"power":power,"seconds":seconds,"target":target})
 	if replay!=null:
@@ -1875,6 +1891,9 @@ func send_to_court(attacker: int, landing: Vector3, seconds: float) -> void:
 		if human_team(possession): receive_deadline = clock_time + flight_left
 	receiver = choose_receiver(possession, flight_target)
 	select_receive_pose(receiver,flight_target)
+	if match_motion_enabled() and not incoming_out:
+		if (incoming_kind=="spike" and incoming_power>=.64) or incoming_kind=="overpass":
+			try_high_defense(receiver)
 	preload("res://src/receive_access.gd").sync_performance(self,true)
 	cpu_defense.prepare(self)
 	players[receiver].target = players[receiver].stance_for_contact("receive", flight_target)
@@ -1883,11 +1902,33 @@ func send_to_court(attacker: int, landing: Vector3, seconds: float) -> void:
 	block_checked = false
 	if attacker == 0:
 		block_quality = rng.randf_range(0.50, 1)
-	if incoming_kind == "overpass": prepare_overpass_attack()
+	if incoming_kind=="overpass" and human_team(possession) and not incoming_out:
+		notice("CERCHIO ? ATTACCO DIRETTO    X ? PRIMO TOCCO",1.3)
+
+func try_high_defense(index:int) -> bool:
+	var label := "receive_open_hands"
+	if not clips.has(label) or winner_team>=0 or late_receive:return false
+	var defender=players[index]
+	var offset:Vector3=clips[label].contact_offset*defender.height_scale90
+	var hit:Dictionary=BallFlight.intercept(ball_pos,ball_vel,flight_spin,offset.y,flight_gravity)
+	if hit.is_empty() or hit.seconds<.135 or hit.seconds>=flight_left:return false
+	var side:=1. if possession==0 else -1.
+	if hit.point.z*side<.55:return false
+	var stance:Vector3=hit.point-Basis(Vector3.UP,PI if possession==0 else 0.)*offset
+	var travel:Vector3=stance-defender.position
+	travel.y=0.
+	var budget:=float(hit.seconds)-player_recovery_seconds(index)-.085
+	if budget<=0.:return false
+	var speed:=maxf(0.,defender.velocity.dot(travel.normalized()))
+	var reach:=preload("res://src/defense_read107.gd").travel(budget,speed,22.,Reference.run_speed()*1.1)
+	if travel.length()>minf(1.45,.21+reach):return false
+	if incoming_kind!="overpass" and travel.length()>.32 and travel.length()>=defender.position.distance_to(defender.stance_for_contact("receive",flight_target)):return false
+	defender.select_variant("receive",label)
+	return defender.variant_names.get("receive","")==label
 
 func prepare_overpass_attack() -> bool:
 	var contact := BallFlight.intercept(ball_pos,ball_vel,flight_spin,contact_height("attack"),flight_gravity)
-	if contact.is_empty() or contact.seconds<0.25 or signf(contact.point.z)!=(1.0 if possession==0 else -1.0) or absf(contact.point.z)>3.0: return false
+	if contact.is_empty() or contact.seconds<0.25 or absf(contact.point.x)>4.65 or signf(contact.point.z)!=(1.0 if possession==0 else -1.0) or absf(contact.point.z)>3.0: return false
 	var best := -1
 	var distance := INF
 	for i in range(possession*6,possession*6+6):
@@ -1907,7 +1948,6 @@ func prepare_overpass_attack() -> bool:
 	armed=true
 	input_quality=1.0
 	charge=1.0
-	if legend_controls(hitter): armed=false
 	flight_target = contact.point
 	flight_left = contact.seconds
 	attack_serial += 1
@@ -2146,7 +2186,7 @@ func step(dt: float) -> void:
 					if incoming_kind=="serve" and not tape_over:
 						phase="LOOSE";flight_left=100;marker.visible=false
 					else:resume_deflection("net")
-					if match_audio:match_audio.contact("block",ball_pos,.35)
+					if match_audio:match_audio.contact("tape",ball_pos,.35)
 		var scenery: Dictionary=arena_contacts.resolve(old,ball_pos,ball_vel,flight_dt) if arena_contacts!=null else {}
 		if not scenery.is_empty() and phase!="POINT":
 			ball_pos=scenery.position;ball_vel=scenery.velocity;flight_spin*=.5
@@ -2617,10 +2657,15 @@ func move_players(dt: float) -> void:
 		var landing_active: bool=i!=action_actor and not i in blockers and attack_run.landing(i,clock_time)
 		var urgent: bool = i == action_actor or i in blockers or preparing_hitter or preparing_front or preparing_decoy or preparing_setter or landing_active or court_shape.setter_yields.has(i)
 		var chasing_rebound: bool=preload("res://src/defense_read107.gd").chase(self,i)
+		if i==setter and phase in ["SET","CPU_SET"] and flight_left>.07:
+			var loose:bool=pass_quality<.62 or absf(flight_target.x)>3.6 or absf(flight_target.z)>5.6
+			chasing_rebound=loose and p.position.distance_to(p.stance_for_contact(action,flight_target))>1.35
+		p.defense_flow.chasing=chasing_rebound
 		if legend_controls_enabled() and phase=="POINT" and phase_time>1.8: urgent=true
 		if team!=possession and phase in ["ATTACK","CPU_ATTACK"] and defensive_coverage.assignments.get(i,"")=="short": urgent=true
 		var assignment := "contact" if i == action_actor else ("approach" if preparing_hitter else ("block" if i in blockers else ("recover" if phase == "POINT" else "cover")))
 		if preparing_setter: assignment="approach"
+
 		if preparing_front: assignment="approach"
 		if landing_active: assignment="approach"
 		if i != action_actor and court_shape.bypass.has(i): assignment = "yield"
@@ -2649,6 +2694,10 @@ func move_players(dt: float) -> void:
 		p.effort = clampf(chase_distance / maxf(0.3, flight_left * 5.4), 0, 1.5) if airborne else 0.0
 		p.visual_context = "quick" if fast_set and phase in ["SET", "CPU_SET", "ATTACK", "CPU_ATTACK"] else ("emergency" if (phase in ["SET", "CPU_SET"] and pass_quality < 0.65) or (i == action_actor and p.effort > 1.0) else "normal")
 		p.target = team_targets[i]
+		if preparing_front and out_of_system<1 and phase in ["SET","CPU_SET"] and setter!=Tactics.designated_setter(self,team) and not preparing_hitter:
+			var adjustment:float=clampf((flight_target.x-p.target.x)*.075,-.30,.30)
+			if absf(p.target.x-flight_target.x)>1.65:
+				p.target.x+=adjustment
 		if i in blockers:
 			p.target = blocking_target(i, team)
 			# Travel laterally behind the net lane, then step in beside the lead.
@@ -2706,7 +2755,11 @@ func move_players(dt: float) -> void:
 			var preparation_budget: float=flight_left-.24
 			if phase in ["RECEIVE","CPU_RECEIVE"]: preparation_budget+=Reference.receive_seconds(.75,false)
 			arrival_speed=maxf(arrival_speed,arrival_distance/maxf(.10,preparation_budget))
-		if urgent and action!="dive": arrival_speed = minf(arrival_speed, sqrt(2.0 * 22.0 * arrival_distance) * 0.72)
+		if chasing_rebound:
+			max_speed*=1.09
+			arrival_speed=minf(arrival_speed,sqrt(2.*28.*arrival_distance)*.9)
+		elif urgent and action!="dive":
+			arrival_speed=minf(arrival_speed,sqrt(2.*22.*arrival_distance)*.72)
 		var desired := movement.normalized() * minf(max_speed, arrival_speed)
 		if movement.length() < (0.045 if urgent else p.intent.settle_distance()): desired = Vector3.ZERO
 		# The contact route already clears every body; a second social-force
@@ -2835,6 +2888,7 @@ func move_players(dt: float) -> void:
 		var turn := wrapf(facing - p.rotation.y, -PI, PI)
 		var turn_speed: float = (15.0 if action=="dive" else 7.0) if urgent else 3.1 + p.intent.individuality * 0.8
 		p.rotation.y += clampf(turn * (8.0 if urgent else 5.0 + p.intent.individuality * 2.0), -turn_speed, turn_speed) * dt
+		p.tracking_contact = i == action_actor or i in blockers or preparing_hitter
 		p.look_target = Vector3(0, 1.7, side * 3.3) if phase == "POINT" else ball_pos
 		p.ready_stance = (team == possession and phase in ["RECEIVE", "CPU_RECEIVE"] and (zone >= 3 or i == receiver)) or (team != possession and phase in ["ATTACK", "CPU_ATTACK"])
 		p.block_ready_stance = team != possession and zone < 3 and absf(p.target.z)<2.0 and phase in ["RECEIVE", "CPU_RECEIVE", "SET", "CPU_SET", "ATTACK", "CPU_ATTACK"]
@@ -2908,7 +2962,7 @@ func advance_dive_body(index: int, dt: float) -> void:
 	var motion: Dictionary = dive_motions[index]
 	var action: String = motion.action
 	var clip = player.clips[action]
-	var shortened: bool=player.variant_names.get(action,"") in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_roll80","dive_roll_right80","dive_libero_side","dive_libero_side_right","dive_libero_slide","dive_lateral","dive_lateral_right","dive_brake"]
+	var shortened: bool=player.variant_names.get(action,"") in ["dive_slide77","dive_slide_right77","defense_miss77","defense_miss_right77","dive_roll80","dive_roll_right80","dive_libero_side","dive_libero_side_right","dive_libero_slide","dive_lateral","dive_lateral_right","dive_brake","dive_guard_slide","dive_guard_side","dive_guard_side_right","dive_guard_roll","dive_guard_roll_right"]
 	var finish: float=minf(clip.duration,clip.recovery_end+.08) if shortened else clip.duration
 	motion.elapsed += dt
 	var flow = preload("res://src/defense_flow.gd")

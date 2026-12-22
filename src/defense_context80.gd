@@ -45,4 +45,4 @@ static func plan(game,index: int) -> Dictionary:
 	return {}
 static func pancake_active(game) -> bool:
 	var index: int=game.receiver if game.phase in ["RECEIVE","CPU_RECEIVE"] else (game.setter if game.phase in ["SET","CPU_SET"] else -1)
-	return index>=0 and game.dive_motions.has(index) and game.players[index].variant_names.get("dive","")in ["dive_pancake80","dive_libero_floor","dive_rebound"]
+	return index>=0 and game.dive_motions.has(index) and game.players[index].variant_names.get("dive","")in ["dive_pancake80","dive_libero_floor","dive_rebound","dive_guard_floor"]

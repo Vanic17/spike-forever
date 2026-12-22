@@ -11,6 +11,8 @@ static func jumping(name: String) -> bool:
 	return name.begins_with("attack") or name=="block" or name.begins_with("block_v") or name in ["block_press112","block_left112","block_right112"] or name=="power"
 static func correction(actor,name: String,pose: Array[Transform3D]) -> float:
 	var native: String=actor.native_clip_name(name)
+	var irregular:Dictionary=preload("res://src/scramble_motion.gd").KEYS
+	if irregular.has(native):native=irregular[native][0]
 	var keys:Dictionary=preload("res://src/rally_performances.gd").KEYS
 	if keys.has(native): native=keys[native][0]
 	if not jumping(native):return 0.0
