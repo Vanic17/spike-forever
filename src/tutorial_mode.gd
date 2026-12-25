@@ -135,7 +135,10 @@ func build_menu():
 
 func refresh_menu_text():
 	menu_title.text=txt("TUTORIAL / TRAINING CENTER","TUTORIAL / TRAINING CENTER")
-	menu_subtitle.text=txt("35 lezioni libere · progressi salvati su questo PC · nessun requisito di sblocco","35 freely available lessons · progress saved on this PC · no unlock requirements")
+	var lesson_count:=0
+	for entry in Lessons.categories():
+		lesson_count+=Lessons.all(entry.id).size()
+	menu_subtitle.text=txt("%d lezioni libere ? progressi salvati su questo PC","%d freely available lessons ? progress saved on this PC")%lesson_count
 	back_button.text=txt("INDIETRO · B / CERCHIO","BACK · B / CIRCLE")
 	start_button.text=txt("ENTRA IN CAMPO  ›","ENTER THE COURT  ›")
 	var data=Lessons.categories()
@@ -308,7 +311,7 @@ func prepare_attempt():
 	game.receive_feedback_left=0
 	game.rng.seed=60000+category_index()*1000+lesson_index*31+attempts
 	for i in game.players.size():
-		var p=game.players[i]; p.visible=i<6 or category in ["receive","block"]; p.velocity=Vector3.ZERO; p.acceleration=Vector3.ZERO; p.blend_left=0
+		var p=game.players[i]; p.visible=i<6 or category in ["receive","block"] or exercise.get("overpass_hit",false); p.velocity=Vector3.ZERO; p.acceleration=Vector3.ZERO; p.blend_left=0
 		p.rotation.y=PI if i<6 else 0.0; p.apply_pose(0)
 	if category=="serve": server_origin=game.players[game.server_index(0)].position
 	elif category=="receive": prepare_receive()
@@ -317,7 +320,18 @@ func prepare_attempt():
 	began_at=game.clock_time; jump_seen=game.block_jump_log.size(); attempts+=1
 	show_target(); update_coach(); game.set_camera()
 
+func prepare_overpass():
+	game.ball_pos=Vector3(0,1.2,-1.5)
+	game.incoming_kind="overpass"
+	game.incoming_power=.18
+	game.last_touch=1
+	game.players[2].position=Vector3(0,0,1.)
+	game.send_to_court(1,Vector3(0,.105,2.),1.8)
+
 func prepare_receive():
+	if exercise.get("overpass_pass",false):
+		prepare_overpass()
+		return
 	game.possession=0; game.phase="RECEIVE"; game.phase_time=0; game.receiver=3; game.selected=3
 	game.players[3].position=Vector3(0,0,5.5)
 	game.incoming_kind="spike" if exercise.get("dig",false) else "serve"; game.incoming_power=.88 if exercise.get("dig",false) else .65
@@ -355,6 +369,13 @@ func prepare_set_feed(opponent: bool):
 		feed_point=point; feed_ready_at=game.clock_time+2.0; game.airborne=false; game.flight_left=3.55
 
 func prepare_attack():
+	if exercise.get("overpass_hit",false):
+		prepare_overpass()
+		return
+	if int(exercise.get("direction",0))==1:
+		prepare_set_feed(false)
+		game.press_action("alternate" if exercise.get("fast",false) else "action")
+		return
 	game.possession=0; game.receiver=4; game.set_dir=int(exercise.get("direction",0))
 	game.players[4].position=Vector3(0,0,5.5); game.players[5].position=Vector3(1.65,0,2)
 	game.ball_pos=game.players[4].contact_world("receive"); game.phase="RECEIVE"; game.armed=true; game.input_quality=1; game.incoming_kind="spike"; game.incoming_power=.2
@@ -409,12 +430,16 @@ func on_event(event: Dictionary):
 	elif category=="attack" and kind in ["spike","soft"] and game.last_touch==0: performed={"power":game.last_power,"tip":game.attack_tip}
 	elif category=="receive" and kind in ["reception","dig"] and event.get("receiver",-1)<6:
 		var quality: float=event.get("quality",0)
-		var okay: bool=quality>=float(exercise.quality) and (not exercise.get("late",false) or game.receive_offset<0)
+		var okay: bool=quality>=float(exercise.quality) and (not exercise.get("late",false) or game.receive_offset<0) and (not exercise.get("retime",false) or game.defense_retimed)
 		var timing_text: String=preload("res://src/shot_variation.gd").reception_label(game.receive_offset)
 		if TranslationServer.get_locale().begins_with("en"): timing_text={"MOLTO IN ANTICIPO":"VERY EARLY","IN ANTICIPO":"EARLY","LEGGERMENTE IN ANTICIPO":"SLIGHTLY EARLY","PERFETTA":"PERFECT","LEGGERMENTE IN RITARDO":"SLIGHTLY LATE","MOLTO IN RITARDO":"VERY LATE"}.get(timing_text,timing_text)
 		result(okay,(txt("Qualità %d%% · ","Quality %d%% · ")%roundi(quality*100))+timing_text)
 	elif category=="set" and kind in ["high_set","quick_set","setter_dump"] and game.last_touch==0:
 		var okay: bool=kind=="setter_dump" if exercise.get("dump",false) else (kind!="setter_dump" and int(event.get("direction",-1))==int(exercise.direction) and game.fast_set==bool(exercise.fast))
+		if exercise.has("second"):
+			okay=kind=="setter_dump" and game.setter_second96==int(exercise.second)
+		if exercise.get("disguise",false):
+			okay=okay and game.setter_disguise
 		result(okay,txt("Alzata corretta: attaccante e variante richiesti.","Correct set: requested hitter and delivery.") if okay else txt("Contatto riuscito, ma scegli la direzione e il tasto della lezione prima di alzare.","Contact made, but select this lesson's direction and button before setting."))
 	elif category=="block" and kind in ["stuff_block","block_touch","block_tool"] and event.get("blocking_team",-1)==0:
 		var okay: bool=(not exercise.get("left",false) or jump_left) and (not exercise.get("right",false) or jump_right) and jump_members>=int(exercise.get("members",1)) and (not exercise.get("sealed",false) or kind=="stuff_block")

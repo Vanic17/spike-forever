@@ -953,17 +953,25 @@ func choose_receiver(team: int, point: Vector3, serve_receive: bool = false, exc
 			best = i
 	return best
 
+func early_p1_setter(index:int) -> bool:
+	if phase!="SERVE" or not toss_active: return false
+	var team:=int(index/6)
+	return team!=server and index==Tactics.designated_setter(self,team) and Tactics.slot(index,rotations[team])==3
+
 func choose_setter(team: int, point: Vector3, available: float) -> int:
 	var designated := Tactics.designated_setter(self,team)
 	var speed := Reference.run_speed()*1.10
 	var best := -1
 	var best_cost := INF
 	var primary_time := INF
+	var setting_yaw := -PI/2 if team==0 else PI/2
 	for i in range(team*6,team*6+6):
 		if i == receiver: continue
 		var specialist := i == designated or Tactics.libero(i,rotations[team],team==server)
 		var action := "set" if specialist and pass_quality >= .32 else "receive"
-		var stance:Vector3 = players[i].stance_for_contact(action,point)
+		var yaw := setting_yaw if action=="set" else (PI if team==0 else 0.)
+		var stance:Vector3 = point-Basis(Vector3.UP,yaw)*players[i].contact_local(action)
+		stance.y=0.
 		var route:float = contact_navigation.length_for(self,i,stance)
 		var detour:float = maxf(0.,route-players[i].position.distance_to(stance))
 		var arrival:float = preload("res://src/approach_planner.gd").seconds(players[i],stance,speed)
@@ -976,7 +984,9 @@ func choose_setter(team: int, point: Vector3, available: float) -> int:
 		if best < 0 or cost < best_cost:
 			best_cost = cost
 			best = i
-	var grace := .04 if pass_quality < .62 else .18
+	# Clean passes can hang for the setter's penetration from P1.
+	# Keep the shortest-arrival rule for loose balls.
+	var grace := .04 if pass_quality < .62 else lerpf(.30,.85,smoothstep(.62,.95,pass_quality))
 	if designated != receiver and primary_time <= available+grace:
 		return designated
 	return best
@@ -1383,7 +1393,6 @@ func receive_ball() -> void:
 	target=preload("res://src/setter_access.gd").clear_target(self,target)
 	var seconds := Reference.receive_seconds(q,q<0.5)
 	setter = choose_setter(possession,target,seconds)
-	seconds=preload("res://src/setter_access.gd").pass_seconds(self,target,seconds,setter,"set" if Tactics.role_for(self,setter) in ["S","L"] else "receive")
 	players[setter].setting_yaw = -PI/2 if possession==0 else PI/2
 	out_of_system = RallyAI.system_quality(target,Tactics.role_for(self,setter)=="S")
 	if Tactics.role_for(self,setter) not in ["S","L"]: out_of_system=-1
@@ -1816,7 +1825,7 @@ func attack_ball() -> void:
 	if tutorial!=null and tutorial.active and tutorial.category=="block":
 		target=tutorial.coach_attack_target(); soft=false
 	var winning_attack: bool=PlayerStats.perfect(requested_power,PlayerStats.green_low(self,false)) if use_player_stats else Timing.winning_power(requested_power)
-	winner_team=attacker if winning_attack and hitter_action=="attack" else -1
+	winner_team=attacker if human_team(attacker) and not demo and winning_attack and hitter_action=="attack" else -1
 	var tired_attack: float=0.0 if direct_overpass or hitter_action!="attack" else match_management.risk(hitter)*(1.0-smoothstep(.90,1.0,requested_power))
 	if (requested_power > 1.00001 and rng.randf()<Timing.attack_risk(requested_power,attack_tip)) or (tired_attack>0 and rng.randf()<tired_attack):
 		target.z = s * (10.8 + minf(requested_power - 1, 2) * 4)
@@ -2296,9 +2305,9 @@ func try_block(previous: Vector3=Vector3(INF,0,0), seconds: float=0.0) -> void:
 			# The outer reach of the fingers can slow a ball but cannot seal it.
 			if fingertip or gap >= .20: seal_alignment = minf(seal_alignment,.52)
 			if strength<seal_alignment:
-				var span: Vector3=right-left
+				var span:Vector3=right-left
 				var crossing:=preload("res://src/block_contact.gd").palm_crossing(hit,ball_vel,left,right)
-				contact_side=clampf((crossing.x-(left.x+right.x)*0.5)/maxf(0.15,absf(span.x)*0.5),-1.25,1.25)
+				contact_side=clampf((crossing.x-(left.x+right.x)*.5)/maxf(.15,absf(span.x)*.5),-1.25,1.25)
 				finger_contact=fingertip
 				contact_point=hit
 				contact_blocker=i
@@ -2322,7 +2331,7 @@ func try_block(previous: Vector3=Vector3(INF,0,0), seconds: float=0.0) -> void:
 			advance_block_tail(tail)
 			return
 		if true:
-			var response:=preload("res://src/block_response.gd").solve(ball_vel,defender,strength,block_quality,contact_side+block_hand*0.22,Vector3(rng.randf_range(-1,1),rng.randf_range(-1,1),rng.randf_range(-1,1)),soft_contact100)
+			var response:=preload("res://src/block_response.gd").solve(ball_vel,defender,strength,block_quality,contact_side+block_hand*.22,Vector3(rng.randf_range(-1,1),rng.randf_range(-1,1),rng.randf_range(-1,1)),soft_contact100)
 			if use_player_stats: response=PlayerStats.block(ball_vel,defender,strength,block_quality,contact_side+block_hand*.22,Vector3(rng.randf_range(-1,1),rng.randf_range(-1,1),rng.randf_range(-1,1)),PlayerStats.rating(self,contact_blocker,"muro"),rng.randf(),soft_contact100)
 			if finger_contact and not soft_contact100 and response.kind=="block_touch":
 				response=preload("res://src/block_response.gd").brush(ball_vel,defender,contact_side,response)
@@ -2562,6 +2571,8 @@ func move_players(dt: float) -> void:
 		elif i in blockers: nominal.append(blocking_target(i,team))
 		elif phase=="SERVE":
 			var ready: Vector3=Tactics.serve_position_for(self,i,team,rotations[team],team==server) if i!=server_index(server) else players[i].position
+			if early_p1_setter(i):
+				ready=ready.move_toward(Tactics.setter_position(team),1.25)
 			if legend_controls_enabled() and legend_match.return_positions.has(i): ready=legend_match.return_positions[i]
 			nominal.append(ready)
 		elif phase=="POINT" and point_formation.size()==12:
@@ -2651,7 +2662,7 @@ func move_players(dt: float) -> void:
 		width_limit = maxf(width_limit, absf(p.position.x))
 		var preparing_hitter := phase in ["SET", "CPU_SET"] and i == planned_hitter
 		var preparing_front: bool=team==possession and phase in ["RECEIVE","CPU_RECEIVE","SET","CPU_SET"] and i!=action_actor and Tactics.role_for(self,i) not in ["S","L"] and (Tactics.front(i,rotations[team]) or phase in ["SET","CPU_SET"])
-		var preparing_setter: bool=phase in ["RECEIVE","CPU_RECEIVE"] and team==possession and i==Tactics.designated_setter(self,team) and i!=action_actor
+		var preparing_setter: bool=early_p1_setter(i) or (phase in ["RECEIVE","CPU_RECEIVE"] and team==possession and i==Tactics.designated_setter(self,team) and i!=action_actor)
 		var preparing_middle: bool=preparing_front and Tactics.role_for(self,i).begins_with("MB")
 		var preparing_decoy: bool=i==middle_decoy.index and not middle_decoy.real_attack
 		var landing_active: bool=i!=action_actor and not i in blockers and attack_run.landing(i,clock_time)

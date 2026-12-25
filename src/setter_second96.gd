@@ -36,7 +36,7 @@ static func request(game) -> bool:
 	game.flight_target=hit.point;game.flight_left=hit.seconds;p.target=stance;game.armed=true;game.input_quality=game.pass_quality
 	p.prepare_contact("dump",hit.seconds)
 	if game.legend_controls(game.setter):game.legend_match.source_motion={"action":"dump","last_root":p.action_root_motion("dump",p.animation_time),"origin":p.position,"rally":game.rally_serial,"second_spike":true}
-	game.log_rally_event("setter_second_requested",{"kind":choice,"setter":game.setter})
+	game.log_rally_event("setter_second_requested",{"second_kind":choice,"setter":game.setter})
 	return true
 static func trajectory(game) -> Dictionary:
 	var choice: int=game.setter_second96;var side: float=-1 if game.possession==0 else 1
