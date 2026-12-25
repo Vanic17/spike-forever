@@ -52,6 +52,13 @@ var service_whistled:=false
 func _ready() -> void:
 	random.randomize()
 	_ensure_arena_bus()
+	for bus in [&"MatchEffects",&"ArenaCrowd",&"Referee"]:
+		var index:=AudioServer.get_bus_index(bus)
+		if index<0:
+			index=AudioServer.bus_count
+			AudioServer.add_bus(index)
+			AudioServer.set_bus_name(index,bus)
+		AudioServer.set_bus_send(index,ARENA_BUS)
 	for action in ["receive", "set", "attack", "serve", "block", "bounce", "step", "squeak", "cheer"]:
 		banks[action] = []
 		for i in 3:
@@ -86,7 +93,7 @@ func _ready() -> void:
 		player.unit_size = 12
 		player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		player.max_db = 0
-		player.bus = ARENA_BUS
+		player.bus = &"MatchEffects"
 		add_child(player)
 		voices.append(player)
 	for i in 2:
@@ -100,6 +107,7 @@ func _ready() -> void:
 	interlude = interlude_players[0]
 	horn = _channel()
 	whistle = _channel()
+	whistle.bus = &"Referee"
 	if FileAccess.file_exists("res://assets/audio/crowd.ogg"):
 		_legacy_ambience = AudioStreamOggVorbis.load_from_file("res://assets/audio/crowd.ogg")
 		_legacy_ambience.loop = true
@@ -118,7 +126,7 @@ func _load_manifest(path: String, prefix: String) -> void:
 
 func _ensure_arena_bus() -> void:
 	if AudioServer.get_bus_index(ARENA_BUS) >= 0: return
-	var index := AudioServer.bus_count
+	var index := 1
 	AudioServer.add_bus(index)
 	AudioServer.set_bus_name(index, ARENA_BUS)
 	AudioServer.set_bus_send(index, &"Master")
@@ -140,7 +148,7 @@ func _ensure_arena_bus() -> void:
 
 func _channel() -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
-	player.bus = ARENA_BUS
+	player.bus = &"ArenaCrowd"
 	player.volume_db = SILENCE_DB
 	add_child(player)
 	return player

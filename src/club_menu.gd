@@ -95,6 +95,7 @@ func _ready() -> void:
 	var margin=MarginContainer.new(); add_child(margin); margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left","right","top","bottom"]: margin.add_theme_constant_override("margin_"+side,36)
 	body=VBoxContainer.new(); body.add_theme_constant_override("separation",18); margin.add_child(body)
+	music.bus=&"MenuMusic"
 	add_child(music); music.volume_db=-15; music.finished.connect(next_track)
 	get_viewport().gui_focus_changed.connect(func(control):
 		if visible and is_instance_valid(editor_scroll) and control!=null and editor_scroll.is_ancestor_of(control): editor_scroll.ensure_control_visible(control))

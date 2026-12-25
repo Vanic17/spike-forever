@@ -1,7 +1,8 @@
 extends Node
 const Textures=preload("res://src/texture_quality.gd")
 const Language=preload("res://src/localization.gd")
-const DEFAULTS={"language":"it","mode":1,"width":1920,"height":1080,"native_resolution":true,"hz":0,"fps":0,"vsync":1,"textures":0,"scale":1.0,"scaling_mode":0,"aa":2,"taa":false,"shadows":2,"shadow_distance":55.0,"ssao":true,"ssil":false,"ssr":false,"exposure":1.0,"glow":true,"crowd":2,"anisotropy":3,"preset":-1,"arena_lighting":2,"material_detail":2,"reflections":1}
+const AUDIO_BUSES={"master_volume": &"Master", "music_volume": &"MenuMusic", "effects_volume": &"MatchEffects", "crowd_volume": &"ArenaCrowd", "referee_volume": &"Referee"}
+const DEFAULTS={"master_volume":100,"music_volume":100,"effects_volume":100,"crowd_volume":100,"referee_volume":100,"language":"it","mode":1,"width":1920,"height":1080,"native_resolution":true,"hz":0,"fps":0,"vsync":1,"textures":0,"scale":1.0,"scaling_mode":0,"aa":2,"taa":false,"shadows":2,"shadow_distance":55.0,"ssao":true,"ssil":false,"ssr":false,"exposure":1.0,"glow":true,"crowd":2,"anisotropy":3,"preset":-1,"arena_lighting":2,"material_detail":2,"reflections":1}
 const PRESETS=[
 	{"textures":512,"scale":.67,"scaling_mode":1,"aa":0,"taa":false,"shadows":1,"shadow_distance":30.0,"ssao":false,"ssil":false,"ssr":false,"glow":false,"crowd":0,"anisotropy":1,"arena_lighting":0,"material_detail":0,"reflections":0},
 	{"textures":1024,"scale":.85,"scaling_mode":1,"aa":1,"taa":false,"shadows":1,"shadow_distance":55.0,"ssao":true,"ssil":false,"ssr":false,"glow":false,"crowd":1,"anisotropy":2,"arena_lighting":1,"material_detail":1,"reflections":0},
@@ -59,6 +60,7 @@ static func sanitize(values: Dictionary) -> Dictionary:
 	result.scale=clampf(result.scale,.5,1.0); result.aa=clampi(result.aa,0,3); result.anisotropy=clampi(result.anisotropy,0,4); result.vsync=clampi(result.vsync,0,3)
 	result.scaling_mode=clampi(result.scaling_mode,0,1); result.shadow_distance=clampf(result.shadow_distance,20,100); result.exposure=clampf(result.exposure,.5,2.0); result.preset=clampi(result.preset,-1,3)
 	result.arena_lighting=clampi(result.arena_lighting,0,3);result.material_detail=clampi(result.material_detail,0,3);result.reflections=clampi(result.reflections,0,1)
+	for key in AUDIO_BUSES: result[key]=clampi(result[key],0,100)
 	return result
 func startup():
 	apply(data,loaded)
@@ -109,6 +111,7 @@ func apply(values: Dictionary,video: bool=true) -> bool:
 	if video and not dry_run:
 		if not apply_display(proposed): return false
 	data=proposed
+	apply_audio(data)
 	TranslationServer.set_locale(data.language)
 	Engine.max_fps=data.fps
 	if not dry_run: DisplayServer.window_set_vsync_mode(data.vsync)
@@ -128,6 +131,19 @@ func apply(values: Dictionary,video: bool=true) -> bool:
 	Textures.apply(data.textures)
 	for visuals in get_tree().get_nodes_in_group("visual_graphics85"):visuals.set_quality(data)
 	return true
+static func apply_audio(values:Dictionary) -> void:
+	for key in AUDIO_BUSES:
+		var bus: StringName=AUDIO_BUSES[key]
+		var index:=AudioServer.get_bus_index(bus)
+		if index<0:
+			index=AudioServer.bus_count
+			AudioServer.add_bus(index)
+			AudioServer.set_bus_name(index,bus)
+		var percentage:=clampi(int(values.get(key,100)),0,100)
+		AudioServer.set_bus_volume_db(index,linear_to_db(float(percentage)/100.) if percentage>0 else -80.)
+		# Master mute belongs to the existing L3/M toggle.
+		if bus!=&"Master": AudioServer.set_bus_mute(index,percentage==0)
+
 func apply_display(values: Dictionary) -> bool:
 	var window=get_window()
 	var resolution:=automatic_resolution(values.mode) if values.native_resolution else Vector2i(values.width,values.height)
