@@ -59,13 +59,18 @@ static func attack_choice(game, team: int, power: float) -> Dictionary:
 	return result
 
 static func cpu_attack_power(game) -> float:
+	var power: float
 	if game.use_player_stats:
-		var power: float=game.PlayerStats.ai_power(game,game.hitter,"schiacciata")
-		return power*.78 if game.out_of_system<0 else (power*.9 if game.set_quality<.55 else power)
-	if game.out_of_system<0: return game.rng.randf_range(0.55,0.82)
-	if game.set_quality<0.55: return game.rng.randf_range(0.72,0.92)
-	# Keep ordinary CPU swings below the guaranteed-winning gold band.
-	return game.rng.randf_range(0.82,0.965)
+		power = game.PlayerStats.ai_power(game,game.hitter,"schiacciata")
+		power *= .78 if game.out_of_system<0 else (.9 if game.set_quality<.55 else 1.)
+	elif game.out_of_system<0:
+		power=game.rng.randf_range(.55,.82)
+	elif game.set_quality<.55:
+		power=game.rng.randf_range(.72,.92)
+	else:
+		power=game.rng.randf_range(.82,.965)
+	return power*[.77,.90,1.][game.cpu_level()]
+
 
 static func target(game, index: int, team: int) -> Vector3:
 	var own: bool = team == game.possession

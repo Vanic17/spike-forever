@@ -14,6 +14,7 @@ var play_hub
 var career_menu
 var legend_menu
 var settings_button: Button
+var exit_button: Button
 var tutorial_button: Button
 var settings_menu
 var download_bar: ProgressBar
@@ -65,6 +66,8 @@ func _ready() -> void:
 	settings_button=hero_button("IMPOSTAZIONI",false)
 	settings_menu=preload("res://src/settings_menu.gd").new(); settings_menu.host=self; settings_menu.service=game.preferences; add_child(settings_menu)
 	settings_button.pressed.connect(settings_menu.open)
+	exit_button=hero_button("ESCI",false)
+	exit_button.pressed.connect(func(): get_tree().quit())
 	tutorial_button=hero_button("TUTORIAL",false)
 	tutorial_button.pressed.connect(func(): game.tutorial.open(self))
 	updates.focus_neighbor_right=updates.get_path_to(edit)
@@ -79,7 +82,7 @@ func _ready() -> void:
 	play_hub=preload("res://src/play_hub.gd").new(); play_hub.host=self; play_hub.game=game; add_child(play_hub)
 	old_online.queue_free()
 	play.pressed.connect(play_hub.open)
-	var navigation: Array=[play,tutorial_button,updates,edit,settings_button]
+	var navigation: Array=[play,tutorial_button,updates,edit,settings_button,exit_button]
 	for i in navigation.size():
 		navigation[i].focus_neighbor_left=navigation[i].get_path_to(navigation[i-1 if i%3>0 else i])
 		navigation[i].focus_neighbor_right=navigation[i].get_path_to(navigation[i+1 if i%3<2 and i+1<navigation.size() else i])
@@ -297,9 +300,9 @@ func layout() -> void:
 	var size:=panel.size
 	var scale:=minf(size.x/1672.0,size.y/941.0)
 	var origin: Vector2=(size-Vector2(1672,941)*scale)*0.5
-	var buttons: Array=[play,tutorial_button,updates,edit,settings_button]
+	var buttons: Array=[play,tutorial_button,updates,edit,settings_button,exit_button]
 	for i in buttons.size():
-		buttons[i].position=origin+Vector2((150+(i%3)*466) if i<3 else (383+(i-3)*466),766+(i/3)*74)*scale
+		buttons[i].position=origin+Vector2(150+(i%3)*466,766+(i/3)*74)*scale
 		buttons[i].size=Vector2(440,64)*scale
 		buttons[i].add_theme_font_size_override("font_size",maxi(13,int(29*scale)))
 	version_label.position=Vector2(18,size.y-30)
@@ -314,6 +317,7 @@ func show_updates() -> void:
 	online.focus_mode=Control.FOCUS_NONE; edit.focus_mode=Control.FOCUS_NONE
 	settings_button.focus_mode=Control.FOCUS_NONE
 	tutorial_button.focus_mode=Control.FOCUS_NONE
+	exit_button.focus_mode=Control.FOCUS_NONE
 	back.grab_focus()
 	client.check()
 
@@ -325,6 +329,7 @@ func close_updates() -> void:
 	online.focus_mode=Control.FOCUS_ALL; edit.focus_mode=Control.FOCUS_ALL
 	settings_button.focus_mode=Control.FOCUS_ALL
 	tutorial_button.focus_mode=Control.FOCUS_ALL
+	exit_button.focus_mode=Control.FOCUS_ALL
 	updates.grab_focus()
 
 func _process(_dt: float) -> void:

@@ -19,6 +19,9 @@ func run():
 		var setter:int=game.Tactics.designated_setter(game,team)
 		game.phase="SERVE"
 		game.toss_active=true
+		game.toss_elapsed=0.
+		if game.early_p1_setter(setter):failures.append("P1 starts before toss delay %d"%team)
+		game.toss_elapsed=.13
 		if not game.early_p1_setter(setter):failures.append("P1 receiving toss %d"%team)
 		game.server=team
 		if game.early_p1_setter(setter):failures.append("P1 serving toss %d"%team)

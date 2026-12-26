@@ -285,7 +285,12 @@ var support_travel := PackedFloat32Array([0,0,0,0,0,0,0,0,0,0,0,0])
 
 func _ready() -> void:
 	preferences=preload("res://src/app_settings.gd").new(); preferences.game=self; add_child(preferences)
-	rng.seed = 194260
+	get_window().title="Spike Forever"
+	var arguments:=OS.get_cmdline_user_args()
+	if "--self-test" in arguments or "--fallback-test" in arguments or "--rally-test" in arguments:
+		rng.seed=194260
+	else:
+		rng.randomize()
 	setup_inputs()
 	var audio_controls=preload("res://src/global_audio.gd").new()
 	audio_controls.game=self
@@ -756,6 +761,9 @@ func current_charge() -> float:
 	if not charging: return charge
 	return maxf(0, (clock_time - charge_start) / charge_seconds("serve" if phase=="SERVE" else "attack"))
 
+func cpu_level() -> int:
+	return int(preferences.data.get("cpu_difficulty",2)) if preferences!=null and not network_match() else 2
+
 func difficulty_scale() -> float:
 	return [1.55, 1.0, 0.72][difficulty]
 
@@ -954,7 +962,7 @@ func choose_receiver(team: int, point: Vector3, serve_receive: bool = false, exc
 	return best
 
 func early_p1_setter(index:int) -> bool:
-	if phase!="SERVE" or not toss_active: return false
+	if phase!="SERVE" or not toss_active or toss_elapsed<.12: return false
 	var team:=int(index/6)
 	return team!=server and index==Tactics.designated_setter(self,team) and Tactics.slot(index,rotations[team])==3
 
@@ -1230,9 +1238,8 @@ func serve_ball(team: int, power: float) -> void:
 	selected = receiver if possession == 0 else 1
 	set_phase("RECEIVE" if possession == 0 else "CPU_RECEIVE")
 	var seconds := Reference.serve_seconds(power,serve_type==0)
-	winner_team=team if not use_player_stats and Timing.ace_power(power) else -1
-	# Every power band uses the same legal floor trajectory. Gold changes
-	# the defensive outcome, never the flight model or its speed profile.
+	winner_team=-1
+	# Every serve is playable if a defender can reach its actual trajectory.
 	target.y=0.105
 	if not reticle:target.x=clampf(target.x,-3.8,3.8); target.z=s*clampf(absf(target.z)+minf(power,1.0)*(0.85 if serve_type==0 else 1.4),4.5,8.8)
 	# Calibrate the full-power arc once, then retain the charge curve on
@@ -1246,7 +1253,6 @@ func serve_ball(team: int, power: float) -> void:
 	if reticle:
 		# Calibrate only the desired trajectory. Never rescue the dispersed one
 		# from the net or clamp its endpoint into the court.
-		if absf(target.x)>4.5 or target.z*s<0 or target.z*s>9:winner_team=-1
 		log_rally_event("serve_target106",serve_target106.sample.duplicate(true))
 	launch(target,seconds)
 	if reticle:incoming_out=absf(target.x)>4.605 or absf(target.z)>9.105
@@ -2152,6 +2158,7 @@ func step(dt: float) -> void:
 		if cpu_team(server) and phase_time > 0.65 and not toss_active and not serve_adjusting and (not legend_controls_enabled() or legend_match.cpu_serve_ready()):
 			serve_type = 0 if serving.roster_identity.get("serve_preference","jump")=="float" else 1
 			serve_power = PlayerStats.ai_power(self,server_index(server),"battuta") if use_player_stats else rng.randf_range(0.55,1.08)
+			serve_power*=[.82,.92,1.][cpu_level()]
 			serve_target106.cpu_lock(self,serve_power)
 			begin_serve_toss()
 	elif phase == "POINT":
@@ -2572,7 +2579,8 @@ func move_players(dt: float) -> void:
 		elif phase=="SERVE":
 			var ready: Vector3=Tactics.serve_position_for(self,i,team,rotations[team],team==server) if i!=server_index(server) else players[i].position
 			if early_p1_setter(i):
-				ready=ready.move_toward(Tactics.setter_position(team),1.25)
+				var advance:=ready.move_toward(Tactics.setter_position(team),.95)
+				ready=contact_navigation.route(self,i,advance)
 			if legend_controls_enabled() and legend_match.return_positions.has(i): ready=legend_match.return_positions[i]
 			nominal.append(ready)
 		elif phase=="POINT" and point_formation.size()==12:

@@ -16,10 +16,6 @@ func prepare(game) -> void:
 		outcome="unreachable"
 		game.scramble_ready[game.receiver]=game.clock_time+physical.reaction
 		return
-	if game.winner_team>=0 and game.incoming_kind=="serve" and game.rng.randf()<float(preload("res://src/serve_target106.gd").settings().failure.untouched_chance):
-		frozen=true;outcome="hesitation"
-		game.scramble_ready[game.receiver]=game.clock_time+game.flight_left+.1
-		return
 	var pressure:=clampf(game.incoming_power,0,1)
 	if game.incoming_kind=="block":
 		# Attack coverage reacts to the actual rebound after landing. Keep
@@ -33,7 +29,9 @@ func prepare(game) -> void:
 	var offset: float=game.rng.randf_range(-0.065,0.13)*(0.6+pressure)
 	var tuning: Dictionary=preload("res://src/serve_target106.gd").settings().cpu
 	timing_quality=clampf((1.0-absf(offset)*0.85)*float(tuning.timing_scale),0.65,0.995)
-	var roll: float=game.rng.randf()
+	var level:int=game.cpu_level()
+	timing_quality*=[.87,.95,1.][level]
+	var roll: float=game.rng.randf()*[.70,.86,1.][level]
 	if pressure>0.88 and roll<float(tuning.hesitation_chance):
 		frozen=true; outcome="hesitation"
 	elif roll<0.045+pressure*0.08: outcome="shank"
@@ -43,7 +41,7 @@ func prepare(game) -> void:
 	elif pressure>0.8 and roll>0.93: outcome="reflex"
 	var delay: float=game.flight_left+0.02 if frozen else game.rng.randf_range(0.012,0.05)+pressure*0.018
 	if outcome=="reflex": delay*=0.65
-	if not frozen:delay+=float(tuning.extra_reaction_seconds)
+	if not frozen:delay+=float(tuning.extra_reaction_seconds)+[.095,.045,0.][level]
 	game.scramble_ready[game.receiver]=game.clock_time+delay
 func quality(value: float, pressure: float) -> float:
 	if outcome=="shank": return 0.05

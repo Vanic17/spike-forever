@@ -19,7 +19,7 @@ var pending:=false
 var busy:=false
 var page:=0
 const AUDIO={"master_volume":["Volume generale","Master volume"],"music_volume":["Musica dei menu","Menu music"],"effects_volume":["Effetti di gioco","Gameplay effects"],"crowd_volume":["Pubblico e cori","Crowd and chants"],"referee_volume":["Fischi arbitrali","Referee whistles"]}
-const VIDEO=["language","mode","resolution","hz","fps","vsync"]
+const VIDEO=["language","mode","resolution","hz","fps","vsync","cpu_difficulty"]
 const GRAPHICS=["preset","textures","scale","scaling_mode","aa","taa","shadows","shadow_distance","ssao","ssil","ssr","exposure","glow","crowd","anisotropy","arena_lighting","material_detail","reflections"]
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -62,6 +62,8 @@ func show_page(index: int):
 		add_option("resolution","Risoluzione",[]); add_option("hz","Frequenza monitor",[])
 		add_option("fps","Limite FPS",[["Illimitati",0],["30 FPS",30],["60 FPS",60],["90 FPS",90],["120 FPS",120],["144 FPS",144],["165 FPS",165],["180 FPS",180],["240 FPS",240],["360 FPS",360]])
 		add_option("vsync","Sincronizzazione verticale",[["Disattivato",0],["Attivato",1],["Adattivo",2],["Mailbox",3]])
+		var english:=str(draft.get("language","it"))=="en"
+		add_option("cpu_difficulty","CPU difficulty" if english else "Difficolt? CPU",[["Easy" if english else "Facile",0],["Normal" if english else "Normale",1],["Hard" if english else "Difficile",2]])
 		fields.mode.item_selected.connect(func(_i): draft.mode=fields.mode.get_selected_metadata(); resolutions())
 		fields.resolution.item_selected.connect(func(_i): refresh_rates())
 		resolutions()
