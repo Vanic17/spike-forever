@@ -398,6 +398,7 @@ func _ready() -> void:
 		if not ready_path.is_empty() and not preferences.dry_run and preferences.data.mode == 2:
 			preferences.apply_display(preferences.data)
 		DisplayServer.window_set_title("Spike Forever")
+		startup.update_progress(100, "Ready" if preferences.data.language == "en" else "Pronto")
 		startup.queue_free()
 		if not ready_path.is_empty():
 			await get_tree().process_frame

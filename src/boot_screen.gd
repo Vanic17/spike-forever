@@ -4,6 +4,8 @@ const MATCH_SCENE := "res://src/main.tscn"
 var spin := AtlasTexture.new()
 var spin_start: int
 var caption: Label
+var progress: ProgressBar
+var marker_path := OS.get_environment("SPIKE_STARTUP_READY")
 
 func _ready() -> void:
 	layer = 100
@@ -36,6 +38,17 @@ func _ready() -> void:
 	caption = Label.new()
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(caption)
+	progress = ProgressBar.new()
+	progress.custom_minimum_size.y = 8
+	progress.show_percentage = false
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#24364b")
+	track.set_corner_radius_all(4)
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = Color("#ffcd40")
+	progress.add_theme_stylebox_override("background", track)
+	progress.add_theme_stylebox_override("fill", fill)
+	content.add_child(progress)
 	update_progress(0, "Opening game" if english() else "Apertura del gioco")
 	load_game.call_deferred()
 
@@ -49,8 +62,14 @@ func _process(_delta: float) -> void:
 	var frame := int((Time.get_ticks_usec() - spin_start) * 60.0 / 1000000.0) % 180
 	spin.region = Rect2((frame % 12) * 196 + 2, floori(frame / 12.0) * 196 + 2, 192, 192)
 
-func update_progress(_value: float, message: String) -> void:
+func update_progress(value: float, message: String) -> void:
 	caption.text = message
+	progress.value = value
+	if not marker_path.is_empty():
+		var marker := FileAccess.open(marker_path + ".progress", FileAccess.WRITE)
+		if marker != null:
+			marker.store_8(int(progress.value))
+			marker.close()
 
 func load_game() -> void:
 	var status := ResourceLoader.load_threaded_request(MATCH_SCENE)

@@ -47,6 +47,7 @@ internal static class Launcher
         finally
         {
             if (File.Exists(ready)) File.Delete(ready);
+            if (File.Exists(ready + ".progress")) File.Delete(ready + ".progress");
         }
     }
 
@@ -58,6 +59,10 @@ internal static class Launcher
         private readonly Stopwatch clock = new Stopwatch();
         private readonly Timer timer = new Timer { Interval = 15 };
         private Process game;
+        private int targetProgress;
+        private double shownProgress;
+        private double lastTick;
+        private double readyAt = -1;
 
         public LoadingWindow(string imagePath, ProcessStartInfo info, string marker)
         {
@@ -76,13 +81,44 @@ internal static class Launcher
             DoubleBuffered = true;
             timer.Tick += delegate
             {
-                if (game != null && (game.HasExited || File.Exists(readyFile)))
+                if (game != null && game.HasExited)
                 {
                     Close();
                     return;
                 }
+                double now = clock.Elapsed.TotalSeconds;
+                ReadProgress();
+                if (File.Exists(readyFile))
+                {
+                    targetProgress = 100;
+                    if (readyAt < 0) readyAt = now;
+                    if (now - readyAt >= .20)
+                    {
+                        Close();
+                        return;
+                    }
+                }
+                shownProgress = Math.Min(targetProgress, shownProgress + 155 * (now - lastTick));
+                lastTick = now;
                 Invalidate();
             };
+        }
+
+        private void ReadProgress()
+        {
+            if (!File.Exists(readyFile + ".progress")) return;
+            try
+            {
+                using (var stream = new FileStream(readyFile + ".progress", FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    int value = stream.ReadByte();
+                    if (value >= 0 && value <= 100) targetProgress = Math.Max(targetProgress, value);
+                }
+            }
+            catch (IOException)
+            {
+                // A stage may be writing the next value. Keep the last complete value.
+            }
         }
 
         protected override void OnShown(EventArgs args)
@@ -106,10 +142,37 @@ internal static class Launcher
             base.OnPaint(args);
             int frame = (int)(clock.Elapsed.TotalSeconds * 60) % 180;
             int edge = Math.Min(400, ClientSize.Height / 3);
-            var ball = new Rectangle((ClientSize.Width - edge) / 2, (ClientSize.Height - edge) / 2, edge, edge);
+            var ball = new Rectangle((ClientSize.Width - edge) / 2, (ClientSize.Height - edge - 84) / 2, edge, edge);
             var source = new Rectangle((frame % 12) * 196 + 2, (frame / 12) * 196 + 2, 192, 192);
             args.Graphics.InterpolationMode = InterpolationMode.HighQualityBilinear;
             args.Graphics.DrawImage(atlas, ball, source, GraphicsUnit.Pixel);
+            int width = Math.Min(430, ClientSize.Width * 3 / 5);
+            int x = (ClientSize.Width - width) / 2;
+            int y = ball.Bottom + 53;
+            const int height = 8;
+            args.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var track = new SolidBrush(Color.FromArgb(36, 54, 75)))
+            using (var fill = new SolidBrush(Color.FromArgb(255, 205, 64)))
+            {
+                RoundBar(args.Graphics, track, x, y, width, height);
+                int filled = (int)Math.Round(width * shownProgress / 100);
+                if (filled > 0) RoundBar(args.Graphics, fill, x, y, filled, height);
+            }
+            var label = new Rectangle(x, y - 32, width, 24);
+            TextRenderer.DrawText(args.Graphics, ((int)shownProgress) + "%", Font, label,
+                Color.WhiteSmoke, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+
+        private static void RoundBar(Graphics graphics, Brush brush, int x, int y, int width, int height)
+        {
+            int diameter = Math.Min(width, height);
+            using (var path = new GraphicsPath())
+            {
+                path.AddArc(x, y, diameter, height, 90, 180);
+                path.AddArc(x + width - diameter, y, diameter, height, 270, 180);
+                path.CloseFigure();
+                graphics.FillPath(brush, path);
+            }
         }
 
         protected override void Dispose(bool disposing)
