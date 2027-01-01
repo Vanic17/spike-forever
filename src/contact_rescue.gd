@@ -3,7 +3,7 @@ extends RefCounted
 const Access=preload("res://src/setter_access.gd")
 const VARIANTS=["dive_slide77","dive_slide_right77","dive_platform80","dive_short","dive_v26_01","dive_v26_02","dive_v26_04","dive_v26_06"]
 
-static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
+static func proposal(game, index: int, maximum: float = .8, allow_close: bool = false) -> Dictionary:
 	var adapter=game.get("legend_match")
 	if is_instance_valid(adapter) and adapter.owns(index) and not adapter.allow_requested_recovery: return {}
 	if game.dive_motions.has(index): return {}
@@ -28,7 +28,11 @@ static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
 		var clip=player.source_clips[variant]
 		var offset: Vector3=clip.contact_offset*player.height_scale90
 		var hit: Dictionary=game.BallFlight.intercept(game.ball_pos,game.ball_vel,game.flight_spin,offset.y,game.flight_gravity)
-		if hit.is_empty() or hit.seconds<.10 or hit.seconds>maximum: continue
+		if hit.is_empty() or hit.seconds>maximum: continue
+		# A last manual dig can still collapse into a low save directly
+		# under the hands. Never use these extra milliseconds for a sprint.
+		var close:bool=hit.seconds<.10
+		if close and (not allow_close or hit.seconds<.09): continue
 		if hit.point.z*(1 if index<6 else -1)<.15: continue
 		var toward: Vector3=hit.point-player.position
 		var yaw: float=atan2(toward.x,toward.z)-atan2(offset.x,offset.z)
@@ -38,9 +42,10 @@ static func proposal(game, index: int, maximum: float = .8) -> Dictionary:
 		if stance.z*(1 if index<6 else -1)<.30 or absf(stance.x)>7 or absf(stance.z)>11.5: continue
 		var gap: float=player.position.distance_to(stance)
 		if gap>hit.seconds*4.8+.15: continue
+		if close and (gap>.18 or turn>.35 or player.velocity.length()>2.4): continue
 		var begin: float=clip.contact_time-hit.seconds*1.15
 		var path:=forecast(player,clip,stance,yaw,begin,hit.seconds,samples)
-		if not path.free or path.peak>7.2: continue
+		if not path.free or path.peak>(3.3 if close else 7.2): continue
 		var peak: float=path.peak
 		var cost: float=gap+turn*.25+maxf(0,peak-4.8)*.15
 		if pursuit and variant.begins_with("dive_libero_"): cost -= .35

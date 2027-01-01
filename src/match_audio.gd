@@ -66,7 +66,7 @@ func _ready() -> void:
 			if FileAccess.file_exists(path):
 				var stream := AudioStreamWAV.load_from_file(path)
 				if stream: banks[action].append(stream)
-	banks["tape"]=banks["block"]
+	banks.merge(preload("res://src/contact_foley.gd").banks(),true)
 	banks["tip"]=banks["set"]
 	_load_manifest(ARENA_MANIFEST, "res://assets/audio/arena/")
 	_load_manifest(LONG_MANIFEST, "res://assets/audio/arena39/")
@@ -468,9 +468,12 @@ func _spatial(action: String, point: Vector3, intensity: float, source_banks: Di
 	voice.pitch_scale = random.randf_range(0.97, 1.03)
 	voice.volume_db = lerpf(-7, 3, intensity)
 	match action:
-		"tape":
-			voice.pitch_scale *= .67
-			voice.volume_db -= 6.
+		"tape","mesh":
+			voice.volume_db -= 1.5 if action=="tape" else 4.
+		"shank":
+			voice.pitch_scale*=lerpf(.94,1.08,intensity)
+		"fingers":
+			voice.volume_db-=1.5
 		"block":
 			voice.pitch_scale *= lerpf(1.38,1.,intensity)
 		"set":

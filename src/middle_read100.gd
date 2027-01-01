@@ -2,6 +2,7 @@ extends RefCounted
 var cue:=""
 var commits:=false
 var used:=false
+var committed_player:=-1
 func route(game,index: int,target: Vector3) -> Vector3:
 	if not commits or used or game.network_match() or game.phase not in ["SET","CPU_SET"] or int(index/6)==game.possession or game.middle_decoy.index<0:return target
 	if not game.cpu_team(int(index/6)) or cue!=str(game.rally_serial)+":"+str(game.middle_decoy.cue):return target
@@ -24,6 +25,7 @@ func update(game):
 		var player=game.players[i]
 		if absf(player.position.z)>1.5 or absf(player.position.x-game.middle_decoy.target.x)>1.25:return
 		if game.request_block_jump(i,maxf(.12,game.flight_left+.12)):
+			committed_player=i
 			game.block_time=game.clock_time;game.block_quality=.78;used=true
 			game.log_rally_event("cpu_middle_commit",{"player":i,"middle":game.middle_decoy.index})
 		return

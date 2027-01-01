@@ -9,6 +9,8 @@ var planted := false
 var start := Vector3.ZERO
 var landings: Dictionary={}
 var rushed:=false
+var imbalance:=0.
+var set_error:=Vector2.ZERO
 var airborne:=false
 var air_start:=Vector3.ZERO
 var air_target:=Vector3.ZERO
@@ -17,6 +19,9 @@ var yielding: Dictionary={}
 
 func reset() -> void:
 	cue=""; runner=-1; planted=false; airborne=false
+	imbalance=0.
+	set_error=Vector2.ZERO
+	rushed=false
 	landings.clear()
 	yielding.clear()
 
@@ -28,6 +33,11 @@ static func opening(game, index: int, stance: Vector3) -> Vector3:
 	var wing := Tactics.wing_for(game,index)
 	var depth := 1.35 if game.planned_fast else 2.0
 	return Vector3(side*wing*5.05,0,side*maxf(3.5,stance.z*side+depth))
+
+static func d_opening(game,launch:Vector3) -> Vector3:
+	var side:=1. if game.possession==0 else -1.
+	var length:=1.95 if game.planned_fast else 2.48
+	return Vector3(side*minf(4.18,launch.x*side+.38),0,side*clampf(launch.z*side+length,5.68,6.65))
 
 static func air_seconds(player) -> float:
 	return player.attack_clock_seconds(player.clips.attack.contact_time-player.clips.attack.takeoff_time)
@@ -46,12 +56,15 @@ static func takeoff_stance(game, index: int, contact: Vector3) -> Vector3:
 	var back:=not Tactics.front(index,game.rotations[int(index/6)])
 	var result:=contact+Vector3(0,0,side*(1.05 if back else 0.55))
 	if back:
-		result.z=side*maxf(3.18,result.z*side)
+		result.z=side*maxf(3.24,result.z*side)
+		if game.destination==2:
+			result.x+=signf(contact.x)*.17*smoothstep(3.,4.18,absf(contact.x))
 	elif game.destination in [0,2]:
 		var antenna:=smoothstep(3.15,4.35,absf(contact.x))
 		var short_set:=1.-smoothstep(2.1,3.55,absf(contact.x))
 		var crowded:float=1.-smoothstep(.45,1.35,game.players[index].position.distance_to(contact))
-		result.z-=side*(.21*short_set+.09*crowded)
+		var detached:=smoothstep(1.46,2.52,absf(contact.z))
+		result.z-=side*(.21*short_set+.09*crowded+.14*detached)
 		result.x+=signf(contact.x)*.23*antenna
 	return result
 
@@ -141,7 +154,15 @@ func target(game, index: int, contact_stance: Vector3) -> Vector3:
 	var launch:=takeoff_stance(game,index,goal)
 	if not airborne and game.flight_left<=air_seconds(game.players[index]):
 		var plant:Vector3=game.players[index].position
-		rushed=is_pin(game,index,game.destination) and (plant.distance_to(launch)>.42 or plant.distance_to(goal)<.28)
+		var error:=plant.distance_to(launch)
+		rushed=is_pin(game,index,game.destination) and (error>.42 or plant.distance_to(goal)<.28)
+		var residual:Vector3=plant-launch
+		var carry:Vector3=game.players[index].velocity
+		var wrong_way:=smoothstep(.2,2.1,carry.dot(residual.normalized()))*smoothstep(.15,.55,error)
+		var crowded:float=0. if back_row else 1.-smoothstep(.16,.42,plant.distance_to(goal))
+		imbalance=clampf(.78*smoothstep(.22,.85,error)+.32*wrong_way+.44*crowded+.29*smoothstep(.39,1.12,set_error.length()),0.,1.)
+		var lean:=clampf(-residual.x+.37*set_error.x,-1.,1.)
+		game.players[index].swing_load=Vector2(lean,imbalance)
 		airborne=true; air_start=game.players[index].position; air_duration=maxf(.001,game.flight_left)
 	if airborne:
 		var progress:=clampf(1.0-game.flight_left/air_duration,0,1)

@@ -94,6 +94,12 @@ func forecast_samples(game, index: int, obstacles: Array[Vector3]) -> Array[Vect
 func build(game, index: int, destination: Vector3, obstacles: Array[Vector3]) -> Dictionary:
 	var start: Vector3=game.players[index].position
 	var side := 1.0 if index<6 else -1.0
+	var path: Array[Vector3]=[]
+	# A blocked endpoint cannot be made reachable by snapping to a grid.
+	# Avoid constructing the grid while the contact spot is occupied.
+	for obstacle in obstacles:
+		if destination.distance_to(obstacle)<CLEARANCE:
+			return {"path":path,"goal":destination,"shot":game.shot_serial,"phase":game.phase,"time":game.clock_time,"distance":INF}
 	var grid := AStarGrid2D.new()
 	grid.region=Rect2i(0,0,WIDTH,DEPTH)
 	grid.cell_size=Vector2(CELL,CELL)
@@ -109,24 +115,98 @@ func build(game, index: int, destination: Vector3, obstacles: Array[Vector3]) ->
 					grid.set_point_solid(cell)
 	var from := nearest_visible(grid,start,side,planning_obstacles)
 	var to := nearest_visible(grid,destination,side,obstacles)
-	var path: Array[Vector3]=[]
-	# A final endpoint inside a body is not made reachable by snapping it to
-	# the grid. Endpoint selection must reserve a genuine contact footprint.
-	var endpoint_free := true
-	for obstacle in obstacles:
-		if destination.distance_to(obstacle)<CLEARANCE: endpoint_free=false
-	if from.x>=0 and to.x>=0 and endpoint_free:
+	if from.x>=0 and to.x>=0:
 		var cells := grid.get_id_path(from,to)
 		for cell in cells: path.append(world(cell,side))
 		if not path.is_empty(): path.append(destination)
 	return {"path":path,"goal":destination,"shot":game.shot_serial,"phase":game.phase,"time":game.clock_time,"distance":INF}
 
+# The receiver owns his approach until contact. Navigate around the
+# swept passing lane, not a waypoint on the same baseline as the setter.
+func penetration(game, index:int, destination:Vector3, passer:int, platform:Vector3, outside:bool) -> Vector3:
+	var obstacles:=samples(game,index)
+	var origin:Vector3=game.players[passer].position
+	var count:=clampi(ceili(origin.distance_to(platform)/.45),1,10)
+	for step in range(1,count+1):
+		obstacles.append(origin.lerp(platform,float(step)/count))
+	if outside:
+		var start:Vector3=game.players[index].position
+		var side:=1. if index<6 else -1.
+		# Round OH1 on the same side as the first step, then cut inside as
+		# soon as the diagonal clears the receiver's actual passing lane.
+		if start.x*side>3.1 and start.z*side>4.65 and not segment_clear(start,start.move_toward(destination,3.),obstacles):
+			# When the neighboring pin is opening wide, cut behind his
+			# back as soon as the inside step is clear of the actual passer.
+			if start.distance_to(origin)>2.65 and start.z*side>5.5:
+				var inside:=Vector3(2.1*side,0.,start.z)
+				if segment_clear(start,inside,obstacles):return inside
+			var corner:=Vector3(4.14,0.,4.18)*side
+			if segment_clear(start,corner,obstacles):return corner
+	return follow_route(game,index,destination,obstacles,true)
+
+# Advance only along a checked free segment while the endpoint is occupied.
+# Never count this partial path as proof that a set can be reached.
+func free_step(origin:Vector3, goal:Vector3, obstacles:Array[Vector3]) -> Vector3:
+	var ray:=goal-origin
+	var remaining:=ray.length()
+	if remaining<.15:return origin
+	var best:=origin
+	var best_gain:=.01
+	for angle in [0.,.50,-.50,.97,-.97,1.31,-1.31]:
+		var direction:=ray.normalized().rotated(Vector3.UP,angle)
+		for length in [1.35,.76,.35,.15]:
+			var candidate:Vector3=origin+direction*minf(remaining,length)
+			if candidate.z*signf(origin.z)<.25 or absf(candidate.x)>6.95 or absf(candidate.z)>11.5:continue
+			var gain:=remaining-candidate.distance_to(goal)
+			if gain<=best_gain:continue
+			if segment_clear(origin,candidate,obstacles):
+				best=candidate
+				best_gain=gain
+				break
+	return best
+
 func route(game, index: int, destination: Vector3) -> Vector3:
+	return follow_route(game,index,destination,samples(game,index),game.phase in ["SET","CPU_SET"] and index==game.setter)
+
+# Take the side opposite a teammate's agreed exit. A shortest path around
+# his current body can chase him sideways for the entire second touch.
+func split_lane(game, index:int, start:Vector3, goal:Vector3, obstacles:Array[Vector3]) -> Vector3:
+	var forward:=start.direction_to(goal)
+	var perpendicular:=Vector3(forward.z,0,-forward.x)
+	var distance:=INF
+	var next_step:=start
+	for other in game.court_shape.setter_yields:
+		if other==index or game.dive_motions.has(other):continue
+		var point:Vector3=game.players[other].position
+		var relative:=point-start
+		var gap:=relative.length()
+		if gap>=distance or gap>2.65 or relative.dot(forward)<.15:continue
+		if point.distance_to(Geometry3D.get_closest_point_to_segment(point,start,goal))>=CLEARANCE:continue
+		var exit_point:Vector3=game.court_shape.setter_yields[other]
+		var lateral:=perpendicular.dot(exit_point-point)
+		if absf(lateral)<.35:continue
+		var radial:=relative.normalized()
+		var tangential:=Vector3(radial.z,0,-radial.x)
+		var sine:=minf(1.,(CLEARANCE+.035)/maxf(gap,.001))
+		var direction:=radial*sqrt(maxf(0.,1.-sine*sine))-tangential*signf(lateral)*sine
+		if direction.dot(forward)<.10:continue
+		var corner:=start+direction*minf(1.25,gap)
+		if absf(corner.x)>6.95 or corner.z*signf(start.z)<.25 or absf(corner.z)>11.5:continue
+		if not segment_clear(start,corner,obstacles):continue
+		next_step=corner
+		distance=gap
+	return next_step
+
+func follow_route(game,index:int,destination:Vector3,obstacles:Array[Vector3],allow_progress:bool) -> Vector3:
 	var start: Vector3=game.players[index].position
-	var obstacles := samples(game,index)
 	if segment_clear(start,destination,obstacles):
 		routes.erase(index)
 		return destination
+	if allow_progress and game.phase in ["SET","CPU_SET"]:
+		var split:=split_lane(game,index,start,destination,obstacles)
+		if split!=start:
+			routes.erase(index)
+			return split
 	var stale := not routes.has(index)
 	if not stale:
 		var cached: Dictionary=routes[index]
@@ -134,7 +214,7 @@ func route(game, index: int, destination: Vector3) -> Vector3:
 	if stale: routes[index]=build(game,index,destination,obstacles)
 	var entry: Dictionary=routes[index]
 	var path: Array[Vector3]=entry.path
-	if path.is_empty(): return start
+	if path.is_empty():return free_step(start,destination,obstacles) if allow_progress else start
 	# Every shortcut is checked against every live footprint, including the
 	# final leg past a fallen player. No corner permits cutting through a body.
 	var next := -1
@@ -150,7 +230,7 @@ func route(game, index: int, destination: Vector3) -> Vector3:
 		path=entry.path
 		for point_index in range(path.size()-1,-1,-1):
 			if segment_clear(start,path[point_index],obstacles): next=point_index; break
-		if next<0: return start
+		if next<0:return free_step(start,destination,obstacles) if allow_progress else start
 	if next>0: path=path.slice(next); entry.path=path
 	return path[0]
 

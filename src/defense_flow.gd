@@ -9,6 +9,8 @@ var pressure := 0.0
 var lean := 0.0
 var drive := 0.0
 var chasing := false
+var intercepting := false
+var arm_drive := 0.
 var sprint := 0.0
 var brake := 0.0
 
@@ -25,9 +27,32 @@ func read_play(game, index: int, blockers: Array):
 		load_target = .74 if index == game.receiver else .42
 	elif game.phase == "SERVE" and team != game.server:
 		load_target = .32
-	if receiving and index == game.receiver:
+	intercepting=receiving and index==game.receiver and not game.incoming_out
+	if intercepting:
 		receiving_serve = game.incoming_kind == "serve"
 		driven = game.incoming_kind == "spike" and game.incoming_power > .58
+
+# Keep the hands apart through a fast crossover. Use the actual feet, not
+# a free-running timer, so switching lead legs or reversing keeps the arms
+# synchronized. Applied before the pose handoff into the final plant.
+func running_arms(actor, clip, pose:Array[Transform3D], dt:float) -> void:
+	var local:Vector3=actor.global_basis.inverse()*actor.velocity
+	var goal:=0.
+	if (intercepting or chasing) and not actor.post_point:
+		goal=smoothstep(1.25,3.8,absf(local.x))
+	arm_drive=lerpf(arm_drive,goal,1.-exp(-dt*17.))
+	if arm_drive<.005:return
+	var feet:Vector3=pose[clip.names.find("LeftFoot")].origin-pose[clip.names.find("RightFoot")].origin
+	var open:=smoothstep(.10,.74,feet.x)
+	var direction:=clampf(local.x/2.5,-1.,1.)
+	var swing:=clampf(direction*(2.*open-1.)+.48*feet.z,-1.,1.)*arm_drive
+	actor.rotate_subtree(pose,clip.names.find("Spine1"),Basis(Vector3.UP,.115*swing),clip.parents)
+	for side in ["Left","Right"]:
+		var sign_side:=1. if side=="Left" else -1.
+		var shoulder:=Basis(Vector3.BACK,sign_side*.19*arm_drive)*Basis(Vector3.RIGHT,sign_side*.32*swing+.055*arm_drive)
+		actor.rotate_subtree(pose,clip.names.find(side+"Arm"),shoulder,clip.parents)
+		var flex:=.43*arm_drive-sign_side*.14*swing
+		actor.rotate_subtree(pose,clip.names.find(side+"ForeArm"),Basis(Vector3.RIGHT,-flex),clip.parents)
 
 static func chase_velocity(velocity: Vector3, delta: Vector3, source_time: float, dt: float) -> Vector3:
 	var run_time := maxf(.09, -source_time / 1.15)
@@ -37,10 +62,12 @@ static func chase_velocity(velocity: Vector3, delta: Vector3, source_time: float
 
 # Integrate the smooth ramp so the contact frame is independent of frame rate.
 static func rise_time(time: float, contact: float, boost: float) -> float:
-	var age := time - contact - .18
+	# Leave the landing intact for .21 s. The integral is still centred
+	# at .38, hence the same recovery deadline.
+	var age := time - contact - .21
 	if age <= 0. or boost == 0.: return time
-	var u := minf(1., age / .40)
-	return time + boost * (.40 * u * u * u * (1. - .5 * u) + maxf(0., age - .40))
+	var u := minf(1., age / .34)
+	return time + boost * (.34 * u * u * u * (1. - .5 * u) + maxf(0., age - .34))
 
 static func rise_boost(variant: String) -> float:
 	match variant:
@@ -68,26 +95,30 @@ func animate(actor, clip, pose: Array[Transform3D], dt: float, local_speed: Vect
 	brake = lerpf(brake, smoothstep(2.5, 17.0, slowing), follow)
 	lean = lerpf(lean, clampf(local_speed.x / 3.4, -1.0, 1.0), follow)
 	drive = lerpf(drive, smoothstep(1.0, 4.7, speed), follow)
-	if actor.post_point or actor.block_ready_stance:
-		return
-	var blend := 1.0 - smoothstep(0., actor.blend_duration, actor.blend_left)
-	var sprint_goal:=drive*(1.-brake) if chasing and actor.looping else 0.
-	sprint=lerpf(sprint,sprint_goal,1.-exp(-dt*13.))
-	if actor.looping:
-		if sprint>.005:
-			var weight:=sprint*blend
-			var forward:=clampf(local_speed.z/4.,-1.,1.)
-			var tilt:=Basis(Vector3.RIGHT,.19*forward*weight)*Basis(Vector3.BACK,-.14*lean*weight)
-			actor.rotate_subtree(pose,clip.names.find("Spine1"),tilt,clip.parents)
-			for side in ["Left","Right"]:
-				var arm:int=clip.names.find(side+"Arm")
-				var hand:int=clip.names.find(side+"Hand")
-				var swing:=clampf((pose[hand].origin.z-pose[arm].origin.z)*2.,-1.,1.)
-				actor.rotate_subtree(pose,arm,Basis(Vector3.RIGHT,-.21*swing*weight),clip.parents)
-		if pressure > .008 and action not in ["serve_idle", "relaxed", "block_ready"]:
-			split_step(actor, clip, pose, pressure * blend, speed)
-		return
+	# Do not unload a defender simply because a shuffle became a run.
+	# Let the last split step fade under the incoming pass, but keep the
+	# contact frame completely free for the arms and their original target.
 	var t: float = actor.animation_time - clip.contact_time
+	var blend := 1.0 - smoothstep(0., actor.blend_duration, actor.blend_left)
+	var live:bool=not actor.post_point and not actor.block_ready_stance and action!="serve_idle"
+	if not actor.looping or speed<.3:arm_drive*=exp(-dt*17.)
+	var sprint_goal:=drive*(1.-brake) if live and chasing and actor.looping else 0.
+	sprint=lerpf(sprint,sprint_goal,1.-exp(-dt*13.))
+	var carry:=1. if actor.looping else (1.-blend)*smoothstep(.055,.175,-t)
+	if action=="serve_idle":carry=0.
+	if sprint*carry>.005:
+		var weight:=sprint*carry
+		var forward:=clampf(local_speed.z/4.,-1.,1.)
+		var tilt:=Basis(Vector3.RIGHT,.19*forward*weight)*Basis(Vector3.BACK,-.075*lean*weight)
+		actor.rotate_subtree(pose,clip.names.find("Spine1"),tilt,clip.parents)
+		for side in ["Left","Right"]:
+			var arm:int=clip.names.find(side+"Arm")
+			var hand:int=clip.names.find(side+"Hand")
+			var swing:=clampf((pose[hand].origin.z-pose[arm].origin.z)*2.,-1.,1.)
+			actor.rotate_subtree(pose,arm,Basis(Vector3.RIGHT,-.21*swing*weight),clip.parents)
+	if pressure*carry>.008:
+		split_step(actor, clip, pose, pressure*carry, speed)
+	if actor.looping or not live:return
 	if action == "receive" and actor.variant_names.get("receive")!="receive_open_hands":
 		pass_motion(actor, clip, pose, t, blend)
 	elif action in ["dive", "recovery"]:

@@ -295,12 +295,21 @@ func move_controlled(dt: float, target: Vector3, blockers: Array) -> void:
 	p.ready_stance=game.phase in ["RECEIVE","CPU_RECEIVE"] or game.possession!=0
 	p.block_ready_stance=controlled_index in blockers and absf(p.position.z)<1.5
 	p.relaxed_stance=not p.ready_stance; p.post_point=game.phase=="POINT"
+	p.defense_flow.chasing=preload("res://src/defense_read107.gd").chase(game,controlled_index)
 	p.intent.task="approach" if game.phase in ["SET","ATTACK"] and game.planned_hitter==controlled_index else "cover"
-	p.locomotion(p.velocity.length(),dt)
+	var action:=""
+	var prepare:=false
 	if owns(action_actor(0)) and game.armed and game.phase in ["RECEIVE","SET"]:
-		var action: String=(game.recovery_action if game.late_receive else "receive") if game.phase=="RECEIVE" else game.second_touch_contact_action()
-		if game.flight_left<p.preparation_lead(action,.38) or (game.setter_disguise and action=="dump"):
-			p.prepare_contact(action,maxf(0,game.flight_left-dt)); p.reach_action=action; p.reach_target=game.flight_target; p.reach_weight=1.0-smoothstep(.04,.22,game.flight_left)
+		action=(game.recovery_action if game.late_receive else "receive") if game.phase=="RECEIVE" else game.second_touch_contact_action()
+		prepare=game.flight_left<p.preparation_lead(action,.38) or (game.setter_disguise and action=="dump")
+		if prepare and action=="receive":
+			prepare=p.pass_due(game.flight_target,game.flight_left,game.shot_serial)
+	p.locomotion(p.velocity.length(),dt,prepare and action=="receive")
+	if prepare:
+		p.prepare_contact(action,maxf(0,game.flight_left-dt))
+		p.reach_action=action
+		p.reach_target=game.flight_target
+		p.reach_weight=1.0-smoothstep(.04,.22,game.flight_left)
 
 func jump() -> bool:
 	if not enabled() or not manual_available or game.paused or game.match_finished or game.phase in ["POINT","SERVE"] or not source_motion.is_empty(): return false

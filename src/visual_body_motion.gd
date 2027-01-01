@@ -17,6 +17,7 @@ var foot_height := 0.
 var heel_left := -1
 var heel_right := -1
 var airborne := false
+var descent := 0.
 var previous_time := -1.
 var previous_action := ""
 var impact_age := 1.
@@ -25,9 +26,11 @@ var settle_turn := 0.
 var chest_lift := 0.
 var stance_weight := 0.
 var ball_lock := 0.
+var counter_turn := 0.
+var arm_drive := 0.
 
 func _init(names: Array[String]) -> void:
-	for joint in ["Spine1", "Spine2", "LeftShoulder", "RightShoulder", "LeftHand", "RightHand", "Neck", "Head", "LeftForeArm", "RightForeArm"]:
+	for joint in ["Spine1", "Spine2", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm", "LeftHand", "RightHand", "Neck", "Head", "LeftForeArm", "RightForeArm"]:
 		var index := names.find(joint)
 		if index >= 0:
 			joints[index] = joint
@@ -48,11 +51,16 @@ func sample_landing(actor,clip,dt:float):
 		airborne=false
 		impact_age=1.
 		impact_strength=0.
+	if not airborne:descent=0.
 	if jump and low>.25:airborne=true
+	# A 30 Hz frame can straddle ground contact and include much of the
+	# braking phase. Keep the recent descent speed through that last frame.
+	if airborne and previous_time>=0. and not cut:
+		descent=maxf(descent*exp(-dt*5.),(foot_height-low)/maxf(.001,dt))
 	impact_age+=dt
 	if airborne and low<.15:
 		if jump and actor.animation_time>clip.contact_time+.13:
-			impact_strength=smoothstep(.35,3.8,(foot_height-low)/maxf(.001,dt))
+			impact_strength=smoothstep(.35,3.8,descent)
 			impact_age=0.
 			var offset:float=actor.velocity.dot(actor.global_basis.x)
 			balance=clampf((right.y-left.y)*8.+offset*.11,-1.,1.)
@@ -82,7 +90,11 @@ func sample(actor, clip, dt: float) -> void:
 	if actor.clip_name == "serve_idle":
 		freedom = 0.0
 	freedom *= 1.0 - smoothstep(.02, .3, actor.reach_weight)
-	weight = minf(lerpf(weight, freedom, ease), freedom)
+	# On a short notice jump, bleed the shoulder load over the available
+	# time. Preserve the authoritative strike even for very late commands.
+	var envelope:=1. if actor.looping else smoothstep(.105,.205,clip.contact_time-actor.animation_time)
+	if actor.clip_name=="serve_idle":envelope=0.
+	weight = minf(lerpf(weight, freedom, ease), envelope)
 	intensity = weight * (1.0 - .6 * moving)
 	# Shift weight in ready stances with a slightly longer exhale. The
 	# head counter-rotates independently while following a live ball.
@@ -102,6 +114,15 @@ func sample(actor, clip, dt: float) -> void:
 	var braking := maxf(0.0,-actor.acceleration.dot(actor.velocity.normalized()))
 	deceleration = lerpf(deceleration,smoothstep(2.0,18.0,braking)*moving,ease)
 	trailing = trailing.lerp(lean, 1.0-exp(-dt*8.0))
+	# Actual separation of the support and swing feet drives contralateral
+	# arm swing. A lateral shuffle must not acquire a sprint arm pump.
+	var stride:=0.
+	if actor.looping and heel_left>=0 and heel_right>=0 and actor.last_pose.size()>maxi(heel_left,heel_right):
+		var travel:float=smoothstep(.85,3.8,absf(speed_local.z))*(1.-deceleration*.66)
+		var separation:float=actor.last_pose[heel_left].origin.z-actor.last_pose[heel_right].origin.z
+		stride=clampf(separation*1.6,-1.,1.)*travel
+	counter_turn=lerpf(counter_turn,stride,1.-exp(-dt*25.))
+	arm_drive=lerpf(arm_drive,counter_turn,1.-exp(-dt*27.))
 
 func rotation(local: Transform3D, parent: Basis, joint: String) -> Quaternion:
 	var pitch := 0.0
@@ -111,7 +132,7 @@ func rotation(local: Transform3D, parent: Basis, joint: String) -> Quaternion:
 	match joint:
 		"Spine1":
 			pitch = breath * .024 * intensity + brace.y * weight
-			yaw = brace.x * weight
+			yaw = (brace.x + .079*counter_turn) * weight
 			roll = lean.x * .010 * weight
 			pitch += (lean.y * .009 + deceleration * .052) * weight + .078*landing
 			roll += .046*landing*balance+.015*settle_turn
@@ -125,7 +146,7 @@ func rotation(local: Transform3D, parent: Basis, joint: String) -> Quaternion:
 		"Neck":
 			pitch = -(.017*breath + .006*lean.y+.022*deceleration)*ball_lock-.041*landing
 			roll = -.005*lean.x*ball_lock-.012*settle_turn
-			yaw = -.009*settle_turn
+			yaw = -.009*settle_turn-.049*counter_turn*weight
 		"Head":
 			pitch = -.009*breath*intensity-.017*landing
 			roll = -.013*landing*balance
@@ -137,6 +158,10 @@ func rotation(local: Transform3D, parent: Basis, joint: String) -> Quaternion:
 			roll += (lean.x-trailing.x) * .012 * weight
 			roll += side*.031*landing+.012*settle_turn
 			yaw += side*.031*stance_weight*intensity
+		"LeftArm", "RightArm":
+			var side := 1.0 if joint == "LeftArm" else -1.0
+			pitch = side*.122*arm_drive*weight
+			roll = side*.029*absf(counter_turn)*weight
 		"LeftForeArm", "RightForeArm":
 			var side := 1.0 if joint == "LeftForeArm" else -1.0
 			pitch = (trailing.y-lean.y)*.012*weight - .029*landing

@@ -175,6 +175,9 @@ static func opening(game, index: int, team: int) -> Vector3:
 	if role=="S":
 		if index==game.setter: return Tactics.setter_position(team)
 		return Tactics.world(team,3.52,1.0) if front else base
+	if setting and role=="OPP" and not front and index!=game.setter:
+		# Prepare D even when the human selects the right lane just before release.
+		return Tactics.world(team,float(p.d_width)+.28,5.92)
 	if Tactics.first_ball(game) and not (front and role.begins_with("MB")):
 		# Receive -> first side-out -> ordinary attack are different layouts.
 		# In particular L does not cross to the left in P1/P5/P4/P2, and the

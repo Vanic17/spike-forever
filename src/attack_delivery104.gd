@@ -31,12 +31,14 @@ static func solve(game,target: Vector3,seconds: float,power: float,soft: bool) -
 	var low:=desired;var high:=maxf(seconds,desired)
 	# A low or distant contact may need a legal arc. Never fake a downward
 	# spike by passing through the tape, moving its target or increasing gravity.
-	if crossing(origin,target,high,spin)<clearance:
+	var low_clear:=crossing(origin,target,low,spin)>=clearance
+	if not low_clear:
+		var high_clear:=high>low and crossing(origin,target,high,spin)>=clearance
 		for trial in 6:
+			if high_clear:break
 			high+=.08
-			if crossing(origin,target,high,spin)>=clearance:break
-		if crossing(origin,target,high,spin)<clearance:return result
-	if crossing(origin,target,low,spin)<clearance:
+			high_clear=crossing(origin,target,high,spin)>=clearance
+		if not high_clear:return result
 		for iteration in 6:
 			var middle: float=(low+high)*.5
 			if crossing(origin,target,middle,spin)>=clearance:high=middle

@@ -63,7 +63,10 @@ static func current_contact_reachable(game, action: String, known_route: float =
 	var angle: float=absf(wrapf(yaw-player.rotation.y,-PI,PI))
 	var reachable:=false
 	if angle<=.08 or angle/7.0+.04<=game.flight_left:
-		reachable=grounded_arrival(game,game.setter,stance,game.flight_left,game.Reference.run_speed()*1.10,known_route)
+		# A planted setter needs no new route. A teammate closing the last
+		# centimetres of clearance must not trigger a late rescue dive.
+		var planted:bool=game.flight_left<=.18 and player.position.distance_to(stance)<.085 and player.velocity.length()<1.25 and game.player_recovery_seconds(game.setter)<=.01
+		reachable=planted or grounded_arrival(game,game.setter,stance,game.flight_left,game.Reference.run_speed()*1.10,known_route)
 	game.set_meta("second_touch_arrival57",{"key":key,"reachable":reachable})
 	return reachable
 static func pass_seconds(game, point: Vector3, ordinary: float, contact_index: int = -1, action: String = "set") -> float:

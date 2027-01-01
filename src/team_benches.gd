@@ -28,11 +28,9 @@ var previous_reactions: Array[Dictionary]=[{},{}]
 func _ready() -> void:
 	name="TeamBenches"
 	game=get_parent().get_parent()
-	# Arena is built before the twelve match players.
-	call_deferred("build")
 
 func build() -> void:
-	if not game.models.has("body"): return
+	if not actors.is_empty() or not game.models.has("body"): return
 	database=preload("res://src/league.gd").new()
 	staff_model=preload("res://src/psk.gd").new(); staff_model.load_file("res://assets/art/officials46/referee.psk")
 	for team in 2:
@@ -114,7 +112,7 @@ func dress_staff(actor,color: Color) -> void:
 		mesh.set_surface_override_material(i,mat)
 
 func sync_identity() -> void:
-	if game.players.size()!=12: return
+	if game.players.size()!=12 or database==null: return
 	if game.substitution_scene!=null and game.substitution_scene.active: return
 	var starters: Array=[]
 	for p in game.players: starters.append(p.roster_identity.get("id",""))
@@ -143,7 +141,8 @@ func sync_identity() -> void:
 			if retained.has(old): person=reserve.filter(func(p): return str(p.id)==old)[0]
 			elif not remaining.is_empty(): person=remaining.pop_front()
 			entry.actor.visible=not person.is_empty()
-			if not person.is_empty(): entry.actor.set_roster_identity(person,{},template.kit_identity,{})
+			if not person.is_empty() and (entry.actor.roster_identity != person or entry.actor.kit_identity != template.kit_identity):
+				entry.actor.set_roster_identity(person,{},template.kit_identity,{})
 
 func _process(dt: float) -> void:
 	if actors.is_empty() or not game.started or game.paused: return

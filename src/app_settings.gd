@@ -30,11 +30,16 @@ func _ready():
 		var window=get_window()
 		data.mode=2 if window.mode==Window.MODE_EXCLUSIVE_FULLSCREEN else (1 if window.mode==Window.MODE_FULLSCREEN else 0)
 		data.width=maxi(1024,window.size.x); data.height=maxi(600,window.size.y)
-	if not dry_run: discover_displays()
+	if not dry_run and data.mode==2: discover_displays()
+	if not dry_run and data.mode==1: get_window().mode=Window.MODE_FULLSCREEN
+	if not dry_run and data.mode==0: get_window().mode=Window.MODE_WINDOWED
 	call_deferred("startup")
 func load_config():
 	var config=ConfigFile.new(); loaded=config.load(config_path)==OK
 	var proposed=DEFAULTS.duplicate()
+	if not loaded and "--claw8" in OS.get_cmdline_user_args():
+		proposed.merge(PRESETS[1],true)
+		proposed.merge({"fps":60,"scale":.75,"ssao":false,"aa":0,"crowd":0},true)
 	if loaded:
 		for key in DEFAULTS: proposed[key]=config.get_value("settings",key,DEFAULTS[key])
 		if int(proposed.preset)>=0 and int(proposed.preset)<PRESETS.size():
@@ -149,7 +154,8 @@ func apply_display(values: Dictionary) -> bool:
 	var window=get_window()
 	var resolution:=automatic_resolution(values.mode) if values.native_resolution else Vector2i(values.width,values.height)
 	# Leave the previous exclusive mode before switching display timings.
-	window.mode=Window.MODE_WINDOWED
+	if window.mode==Window.MODE_EXCLUSIVE_FULLSCREEN or values.mode!=1:
+		window.mode=Window.MODE_WINDOWED
 	restore_display()
 	if values.mode==2:
 		var info:=display_info()

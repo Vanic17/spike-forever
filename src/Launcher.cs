@@ -19,7 +19,12 @@ internal static class Launcher
         string local = Path.Combine(root, ".runtime", "local");
         Directory.CreateDirectory(roaming);
         Directory.CreateDirectory(local);
-        var info = new ProcessStartInfo(engine, "--path \"" + root.TrimEnd(Path.DirectorySeparatorChar) + "\"");
+        string model = Convert.ToString(Microsoft.Win32.Registry.GetValue(
+            @"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "SystemProductName", ""));
+        bool claw8 = model.IndexOf("Claw 8 AI", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            model.IndexOf("A2VM", StringComparison.OrdinalIgnoreCase) >= 0;
+        var info = new ProcessStartInfo(engine, "--path \"" + root.TrimEnd(Path.DirectorySeparatorChar) + "\"" +
+            (claw8 ? " -- --claw8" : ""));
         info.WorkingDirectory = root;
         info.UseShellExecute = false;
         info.CreateNoWindow = true;

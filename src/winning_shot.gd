@@ -17,8 +17,9 @@ static func failed_save(game) -> void:
 	var action: String=game.recovery_action if game.late_receive else "receive"
 	var player=game.players[game.receiver]
 	var clean_miss: bool=game.cpu_defense.frozen or player.current_hand(false).distance_to(game.ball_pos)>1.25
-	var touched: bool=not clean_miss and game.validate_contact(game.receiver,action)
+	var touched: bool=not clean_miss and game.validate_contact(game.receiver,action,true)
 	if touched:
+		game.contact_feedback(game.receiver,"shank",game.ball_vel.length()/26.)
 		preload("res://src/defense_failure106.gd").shank(game)
 	# Do not restart a forearm pass after the missed contact. The previous
 	# attempt already owns its follow-through; a restart looked like a second

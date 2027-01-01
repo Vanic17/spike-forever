@@ -43,10 +43,17 @@ func run() -> void:
 						assert(game.phase in ["ATTACK","CPU_ATTACK","RECEIVE","CPU_RECEIVE"] and game.test_contacts==before+2,"Pressed sets and CPU sets must complete actual contact despite crowded passer and early/late confirmation")
 						cases+=1
 	var ref=game.Reference
-	assert(ref.set_seconds(1,true,1,2,false)<ref.set_seconds(1,false,1,2,false))
-	assert(is_equal_approx(ref.set_seconds(1,false,1,2,false),0.62))
-	assert(ref.set_seconds(2,true,1,5,false)>0.62 and ref.set_seconds(2,true,1,5,false)<ref.set_seconds(2,false,1,5,false))
-	assert(absf(ref.set_seconds(3,true,1,5,false)-ref.set_seconds(3,false,1,5,false))<0.05)
+	# The current first tempo is one shared run-up. The actual release
+	# uses the middle's airborne clock. The pipe has two different tempos.
+	for fast in [true,false]:
+		assert(is_equal_approx(ref.set_seconds(1,fast,1,2,false),.35))
+		assert(ref.set_seconds(1,fast,1,2,false)<ref.set_seconds(3,fast,1,5,false))
+	for lane in [0,2,3]:
+		var quick:float=ref.set_seconds(lane,true,1,5,false)
+		var high:float=ref.set_seconds(lane,false,1,5,false)
+		assert(quick>.62 and high-quick>.15)
+		assert(ref.set_seconds(lane,false,.55,5,false)>high)
+	assert(is_equal_approx(ref.set_seconds(3,false,1,5,false)-ref.set_seconds(3,true,1,5,false),.24))
 	print("SET RELIABILITY PASS: ",cases," actual reception-set sequences / early-middle-late confirmation / CPU / all directions / differentiated centre-wing-pipe tempo")
 	game.free()
 	quit()

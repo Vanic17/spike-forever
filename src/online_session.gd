@@ -295,6 +295,7 @@ func begin_local(selected: Array, format: int, target: int, stats_enabled: bool=
 	game.rotations=[selected[0].rotation,selected[1].rotation]; game.scores=[0,0]; game.sets=[0,0]
 	game.server=0; game.paused=false; game.match_finished=false; game.started=true
 	for wall in game.manual_walls: wall.reset()
+	game.contact_serial=0
 	game.reset_rally(); game.set_camera(); last_contact=game.test_contacts; last_scores=[0,0]
 	if is_instance_valid(menu): menu.hide(); menu.host.clubs.hide(); menu.host.clubs.music.stop()
 	info="Partita online · "+("host" if authority() else "ospite")

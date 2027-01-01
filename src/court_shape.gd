@@ -175,9 +175,12 @@ func arrange(game, nominal: Array[Vector3], actor: int, action: String, blockers
 				# Closing to 22cm before release erased the entire visible run-up.
 				result[runner]=preload("res://src/attack_run.gd").opening(game,runner,stance)
 			elif game.planned_direction in [2,3] and not Tactics.front(runner,game.rotations[game.possession]):
-				# D and pipe need a runway too. Closing to 22cm before release
-				# made a back-row swing look like a standing high jump.
-				result[runner]=preload("res://src/attack_run.gd").takeoff_stance(game,runner,stance)+Vector3(-signf(stance.x)*0.30,0,(1 if game.possession==0 else -1)*0.80)
+				var launch:=preload("res://src/attack_run.gd").takeoff_stance(game,runner,stance)
+				if game.planned_direction==2:
+					# D starts behind the seam, slightly outside the right shoulder.
+					result[runner]=preload("res://src/attack_run.gd").d_opening(game,launch)
+				else:
+					result[runner]=launch+Vector3(-signf(stance.x)*.30,0,(1 if game.possession==0 else -1)*.80)
 			if game.planned_direction in [0,2,3]:
 				# Open immediately, then start running into the legal takeoff
 				# before S releases the set. Do not wait wide until ATTACK.
@@ -188,6 +191,9 @@ func arrange(game, nominal: Array[Vector3], actor: int, action: String, blockers
 				# Keep most of the opening for the set's flight; fast combinations
 				# and back-row first steps retain their established early schedule.
 				if not game.planned_fast and Tactics.front(runner,game.rotations[game.possession]):commitment*=.15
+				if game.planned_direction==2 and not Tactics.front(runner,game.rotations[game.possession]):
+					# Roll through the first step; do not spend the runway on the pass.
+					commitment=(.34 if game.planned_fast else .21)*(1.-smoothstep(-.075,.26,game.flight_left))
 				result[runner]=result[runner].lerp(takeoff,commitment)
 	# Assign destinations in priority order. Separation is solved for all six
 	# targets together, before any athlete has moved in this physics tick.

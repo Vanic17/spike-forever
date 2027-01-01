@@ -104,12 +104,23 @@ func test_receive_choices_and_timing():
 		game.ball_vel=game.BallFlight.velocity_to(game.ball_pos,game.flight_target,remaining,game.flight_spin,game.flight_gravity) if remaining>0 else Vector3(0,-3,0)
 		var origin: Vector3=p.position; var ball: Vector3=game.ball_pos
 		var target: Vector3=game.flight_target; var left: float=game.flight_left
+		var recovery:String=game.recovery_action
+		var initial_dive:String=p.variant_names.get("dive","dive")
+		var initial_yaw:float=p.dive_yaw
 		# Same instantiated actor, rating, incoming ball and difficulty. Disable
 		# the adapter for one legacy press to compare its unchanged timing path.
 		adapter.active=false; game.input_team=0
 		await button(JOY_BUTTON_A)
 		var legacy: float=game.input_quality; var legacy_armed: bool=game.armed
 		await button(JOY_BUTTON_A,false)
+		# A late legacy press already commits a physical dive. Restore
+		# the shared actor before replaying the identical manual input.
+		if game.dive_motions.has(game.receiver):
+			game.dive_motions.erase(game.receiver)
+			p.play("ready",1,true)
+			p.select_variant("dive",initial_dive)
+			p.dive_yaw=initial_yaw
+			game.recovery_action=recovery
 		adapter.active=true; game.armed=false; game.input_quality=0; game.receive_deadline=game.clock_time+remaining; game.late_receive=false; game.flight_target=target; game.flight_left=left; adapter.buttons.clear()
 		await button(JOY_BUTTON_A)
 		var easier: float=game.input_quality

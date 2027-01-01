@@ -2,6 +2,10 @@ extends Node3D
 ## Immutable native clips evaluated on a private rig. Corrected pose layers
 ## stay in local space on CPU: never mutate Animation tracks during playback.
 const Converter = preload("res://src/psa_animation_library.gd")
+const Accel=preload("res://src/pose_accel.gd")
+var topology:=PackedInt32Array()
+var accelerated:=Accel.available()
+var native_mixes:=0
 var rig: Skeleton3D
 var player: AnimationPlayer
 var tree: AnimationTree
@@ -20,6 +24,7 @@ func setup(bank: Dictionary, sampler: Callable) -> void:
 	if not bank.has("idle"): return
 	names = bank.idle.names
 	parents = bank.idle.parents
+	topology=Accel.topology(parents)
 	for clip_name in Converter.CLIPS:
 		if bank.has(clip_name) and (bank[clip_name].names != names or bank[clip_name].parents != parents):
 			push_warning("Native animation disabled: incompatible PSA hierarchy: " + clip_name)
@@ -115,6 +120,14 @@ func mix(a: Array[Transform3D], b: Array[Transform3D], weight: float, lower_only
 	if weight <= 0 and torso_weight <= 0: return a
 	if weight >= 1 and torso_weight < 0 and not lower_only and not upper_only: return b
 	var result: Array[Transform3D] = []
+	if accelerated:
+		result.resize(names.size())
+		var mask:=Vector3(-1. if lower_only or upper_only else weight,-1. if upper_only else weight,-1. if lower_only else (torso_weight if torso_weight>=0. else weight))
+		if ClassDB.class_call_static(Accel.CLASS,&"mix",a,b,result,topology,lower_mask,upper_mask,mask):
+			native_mixes+=1
+			return result
+		accelerated=false
+		result.clear()
 	for bone in names.size():
 		var local_a := a[bone]
 		var local_b := b[bone]

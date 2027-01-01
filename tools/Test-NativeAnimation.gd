@@ -41,7 +41,8 @@ func run() -> void:
 			var t: float = clip.duration * (float(frame) + 0.37) / 52.0
 			for loop in [false, true]:
 				var original: Array[Transform3D] = native.psa_normalized_pose(name, t, loop)
-				var converted: Array[Transform3D] = native.normalized_pose(name, t, loop)
+				# Compare like-for-like before the shared stature correction.
+				var converted: Array[Transform3D] = native.raw_normalized_pose(name, t, loop)
 				for bone in original.size():
 					maximum_position_error = maxf(maximum_position_error, original[bone].origin.distance_to(converted[bone].origin))
 					maximum_angle_error = maxf(maximum_angle_error, original[bone].basis.get_rotation_quaternion().angle_to(converted[bone].basis.get_rotation_quaternion()))
@@ -49,9 +50,15 @@ func run() -> void:
 		# Preserve the analytic jump, including exact contact and between keys.
 		for t in [clip.contact_time, clip.contact_time - 0.181, clip.contact_time + 0.137, -0.1, clip.duration + 0.1]:
 			var expected: Array[Transform3D] = native.psa_normalized_pose(name, t, false)
-			var actual: Array[Transform3D] = native.normalized_pose(name, t, false)
+			var actual: Array[Transform3D] = native.raw_normalized_pose(name, t, false)
+			# Also compare the real corrected presentation in both paths.
+			Avatar.native_animation_enabled=false
+			var reference: Array[Transform3D]=native.normalized_pose(name,t,false)
+			Avatar.native_animation_enabled=true
+			var skinned: Array[Transform3D]=native.normalized_pose(name,t,false)
 			for joint in ["Hips", "LeftFoot", "RightFoot", "LeftHand", "RightHand"]:
 				var bone: int = clip.names.find(joint)
+				check(reference[bone].origin.distance_to(skinned[bone].origin)<.0002, "Corrected jump mismatch: "+name+":"+joint)
 				check(expected[bone].origin.distance_to(actual[bone].origin) < 0.0002, "Native contact/root motion changed: " + name + ":" + joint)
 	check(converted_clips == bank.size(), "Some active source clips were not converted")
 	check(maximum_position_error < 0.0002, "Native sampling orientation/scale/root error: " + str(maximum_position_error))

@@ -56,7 +56,12 @@ static func response(velocity: Vector3,height: float,point: Vector3=Vector3.ZERO
 	var normal_speed:=absf(velocity.z);var result:=velocity
 	if height>=Spec.TOP and normal_speed>4:
 		var rim:=clampf((height-Spec.TOP)/Spec.BALL_RADIUS,0,1)
-		result.z*=lerpf(.48,.60,rim);result.x*=.78;result.y=clampf(velocity.y*.28+rim*1.2,-1.8,2.0)
+		# A ball brushing the tape's crown retains more tangential travel
+		# than one driving squarely into the band. Never add kinetic energy.
+		var descending:=smoothstep(.0,8.,-velocity.y)
+		result.z*=lerpf(.42,.67,rim)
+		result.x*=lerpf(.69,.88,rim)
+		result.y=clampf(velocity.y*.24+rim*1.12+descending*.64*(1.-rim),-1.8,2.)
 	else:
 		# Absorb normal momentum; retain some tangential sliding motion.
 		var restitution:=lerpf(.085,.14,clampf(normal_speed/35,0,1))

@@ -19,6 +19,7 @@ var transition_age := 0.0
 var last_clip := ""
 var last_time := 0.0
 var initialized := false
+var legs_solved := false
 
 func _init(bone_names: Array[String]) -> void:
 	names = bone_names
@@ -32,7 +33,7 @@ func _init(bone_names: Array[String]) -> void:
 		# would move both planted chains. Facial/accessory bones are also excluded.
 		if joint in ["Spine","Spine1","Spine2","Neck","Head","LeftShoulder","RightShoulder","LeftArm","RightArm","LeftForeArm","RightForeArm","LeftHand","RightHand"]:
 			smooth_kind[i]=1
-			response[i]=87. if joint in ["Neck","Head"] else (130. if "Hand" in joint or "Arm" in joint else 101.)
+			response[i]=76. if joint in ["Neck","Head"] else (125. if "Hand" in joint or "Arm" in joint else 87.)
 		elif joint in ["LeftUpLeg","LeftLeg"]: smooth_kind[i]=2
 		elif joint in ["RightUpLeg","RightLeg"]: smooth_kind[i]=3
 		if smooth_kind.get(i,0)>=2:response[i]=145.
@@ -61,8 +62,12 @@ func filter(actor, clip, pose: Array[Transform3D], dt: float) -> Array[Transform
 	# Release smoothing progressively before IK or contact takes ownership.
 	# Match the display skeleton to the physical pose throughout the contact window.
 	var motion_weight := 1.0 if actor.looping else smoothstep(.105,.205,absf(actor.animation_time-clip.contact_time))
-	var reach := 1.0-smoothstep(.01,.12,actor.reach_weight)
-	var upper := motion_weight * lerpf(reach,1.,motion_weight)
+	var reach := 1.0-smoothstep(.18,.95,actor.reach_weight)
+	if actor.clip_name=="block" or (legs_solved and actor.looping and actor.reach_action!=actor.clip_name):
+		# A blocker owns the ball target throughout the jump, but the
+		# authored hand pose only has to be exact around the interception.
+		reach=1.
+	var upper := motion_weight * reach
 	var left := motion_weight * (1.0-smoothstep(.0,.08,actor.foot_weights[0]))
 	var right := motion_weight * (1.0-smoothstep(.0,.08,actor.foot_weights[1]))
 	# Continuous critically damped tracking in the target tangent space.
@@ -75,6 +80,10 @@ func filter(actor, clip, pose: Array[Transform3D], dt: float) -> Array[Transform
 			transition_duration=.145
 		elif last_clip=="block":
 			transition_duration=.255
+		elif actor.clip_name=="receive":
+			# The platform already follows a wrist arc. Limit extra lag
+			# before the shared exact 100 ms contact window.
+			transition_duration=.070
 		elif actor.clip_name=="attack":
 			transition_duration=clampf(clip.contact_time-actor.animation_time-.105,.085,.19)
 	var transition:=smoothstep(.015,transition_duration,transition_age)
@@ -83,6 +92,7 @@ func filter(actor, clip, pose: Array[Transform3D], dt: float) -> Array[Transform
 	var result:=pose.duplicate()
 	for i in smooth_kind:
 		var kind: int=smooth_kind[i]
+		if legs_solved and kind>=2:continue
 		var influence := upper if kind==1 else (left if kind==2 else right)
 		var target := pose[i]
 		var q := target.basis.get_rotation_quaternion()
@@ -110,6 +120,14 @@ func filter(actor, clip, pose: Array[Transform3D], dt: float) -> Array[Transform
 		if error.w<.984:
 			offset=error.get_axis()*error.get_angle()
 		var omega:=lerpf(33. if kind==1 else 48.,response[i],transition)
+		if actor.clip_name=="receive" and kind==1 and actor.animation_time<clip.contact_time:
+			omega=maxf(omega,82.)
+		# Preserve ordinary tracking speed. Only damp high angular rates
+		# in the last step of the swing, releasing before the strike.
+		if kind==1 and not switched and actor.clip_name=="attack" and actor.animation_time<clip.contact_time:
+			var gather:=smoothstep(.19,.32,clip.contact_time-actor.animation_time)
+			var abrupt:=smoothstep(8.,18.,2.*Vector3(step.x,step.y,step.z).length()*inv_dt)
+			omega=lerpf(omega,minf(omega,83.),gather*abrupt)
 		var decay:=exp(-omega*dt)
 		var lag:=speed*(2./omega)
 		var displacement:=offset+lag
