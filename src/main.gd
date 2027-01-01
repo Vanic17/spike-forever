@@ -286,6 +286,7 @@ var last_ai_direction := -1
 var support_travel := PackedFloat32Array([0,0,0,0,0,0,0,0,0,0,0,0])
 
 func _ready() -> void:
+	var startup := get_tree().get_first_node_in_group("startup_progress")
 	get_window().title = "Spike Forever"
 	if DisplayServer.get_name() != "headless":
 		var icon := Image.load_from_file("res://assets/ui/volleyball-icon.png")
@@ -301,6 +302,10 @@ func _ready() -> void:
 	var audio_controls=preload("res://src/global_audio.gd").new()
 	audio_controls.game=self
 	add_child(audio_controls)
+	if startup != null:
+		startup.update_progress(22, "Loading animations" if preferences.data.language == "en" else "Caricamento delle animazioni")
+		await get_tree().process_frame
+		await get_tree().process_frame
 	for name in preload("res://src/psa_animation_library.gd").CLIPS:
 		if "--fallback-test" in OS.get_cmdline_user_args(): continue
 		var clip = PSA.new()
@@ -319,13 +324,25 @@ func _ready() -> void:
 		for name in ["run", "receive", "set", "fast_set", "attack", "block", "float", "power", "serve_idle"]:
 			if not clips.has(name): clips[name] = clips.idle
 		preload("res://src/motion_prototypes.gd").register(clips)
+	if startup != null:
+		startup.update_progress(52, "Loading players" if preferences.data.language == "en" else "Caricamento dei giocatori")
+		await get_tree().process_frame
+		await get_tree().process_frame
 	var body = PSK.new()
 	if not "--fallback-test" in OS.get_cmdline_user_args() and body.load_file("res://assets/active/body.psk"):
 		models["body"] = body
 		for name in ["cloth", "head", "hair", "eyes", "shoes"]:
 			var model = PSK.new()
 			if model.load_file("res://assets/active/" + name + ".psk", body.names): models[name] = model
+	if startup != null:
+		startup.update_progress(61, "Preparing the court" if preferences.data.language == "en" else "Preparazione del campo")
+		await get_tree().process_frame
+		await get_tree().process_frame
 	build_arena()
+	if startup != null:
+		startup.update_progress(76, "Preparing the teams" if preferences.data.language == "en" else "Preparazione delle squadre")
+		await get_tree().process_frame
+		await get_tree().process_frame
 	for team in 2:
 		for i in 6:
 			var player = Avatar.new()
@@ -334,6 +351,10 @@ func _ready() -> void:
 			player.rotation.y = PI if team == 0 else 0.0
 			players.append(player)
 	match_management=preload("res://src/match_management.gd").new(); match_management.game=self; add_child(match_management)
+	if startup != null:
+		startup.update_progress(87, "Preparing the benches" if preferences.data.language == "en" else "Preparazione delle panchine")
+		await get_tree().process_frame
+		await get_tree().process_frame
 	arena_visuals.get_node("TeamBenches").build()
 	hud = Control.new()
 	hud.set_script(HUD)
@@ -368,10 +389,17 @@ func _ready() -> void:
 	replay=preload("res://src/match_replay.gd").new(); replay.name="MatchReplay"; replay.game=self; add_child(replay)
 	substitution_scene=preload("res://src/substitution_scene.gd").new(); substitution_scene.name="SubstitutionScene"; substitution_scene.game=self; add_child(substitution_scene)
 	legend_match=preload("res://src/legend_match.gd").new(); legend_match.name="LegendMatch"; legend_match.game=self; add_child(legend_match)
+	if startup != null:
+		startup.update_progress(95, "Opening the menu" if preferences.data.language == "en" else "Apertura del menu")
+		await get_tree().process_frame
+		await get_tree().process_frame
 	if not self_test:
 		var start_menu=preload("res://src/start_menu.gd").new()
 		start_menu.game=self
 		add_child(start_menu)
+	if startup != null:
+		process_mode = Node.PROCESS_MODE_INHERIT
+		startup.queue_free()
 	if self_test:
 		if "--self-test" in OS.get_cmdline_user_args(): run_tests()
 		elif "--fallback-test" in OS.get_cmdline_user_args():
