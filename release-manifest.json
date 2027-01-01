@@ -1222,7 +1222,7 @@
                   "src/attack_reference78.gd":  "09c18e8b85d6894f121f114d94d6e1d272c0b18f1b8104a143df2a56d5188d5e",
                   "src/attack_reference_right78.gd":  "d01d0f4a1062d8bd1700824f590c37e5454b78daed5b33dde84bca269e55ddd4",
                   "src/attack_run.gd":  "0b0ddda5c3b841e3de8cfccb5241d5ed3a0c75052dad1d3418f7d36db087d2ef",
-                  "src/avatar.gd":  "43470aab67107f1a15334427ec8b53008dec91995caf39aab2bd51c41d9507b3",
+                  "src/avatar.gd":  "4deea61e0bcd74e71525021739edb9a11f35db7f87df20c074023f23b4b64a12",
                   "src/ball_contact.gd":  "511bfeed1fe8b8089376b23089ec4b086f5e99a34dd0d6397f262c7f5c6ded8d",
                   "src/ball_contact_shadow.gdshader":  "4a9b65227aa950bf031c53128824ec2d17f5b8bb8b59a13aad8de9f394956c96",
                   "src/ball_flight.gd":  "b64de66437ed8d242679fe3e718e724c32dc874e2eb55f522e8a63f9ace986dd",

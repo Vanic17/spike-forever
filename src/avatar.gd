@@ -448,7 +448,13 @@ func serve_ball_in_hand(left: bool) -> Vector3:
 	away.y = 0.
 	var idle := clip_name == "serve_idle"
 	var outward := (Vector3.UP * (.45 if idle else 1.) + away.normalized() * (.95 if idle else .45)).normalized()
-	return palm + outward * (.105 + .025 * height_scale90)
+	# Keep the ball radius clear of the hand even as the toss rotates the
+	# palm edge-on. Moving up in world space alone can intersect the knuckles.
+	var hand_axis := along.normalized()
+	var normal := outward.slide(hand_axis)
+	if normal.length_squared() < .001:
+		normal = global_basis.x.slide(hand_axis)
+	return palm + normal.normalized() * (.105 + .025 * height_scale90)
 
 func current_joint(name: String) -> Vector3:
 	if last_pose.is_empty(): return contact_world("block")
