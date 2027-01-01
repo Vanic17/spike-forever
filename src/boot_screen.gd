@@ -1,13 +1,14 @@
 extends CanvasLayer
 
 const MATCH_SCENE := "res://src/main.tscn"
-var progress: ProgressBar
+var spin := AtlasTexture.new()
+var spin_start: int
 var caption: Label
 
 func _ready() -> void:
 	layer = 100
 	add_to_group("startup_progress")
-	get_window().title = "Spike Forever"
+	DisplayServer.window_set_title("Spike Forever")
 	var background := ColorRect.new()
 	background.color = Color("#07121e")
 	add_child(background)
@@ -22,7 +23,11 @@ func _ready() -> void:
 	center.add_child(content)
 
 	var ball := TextureRect.new()
-	ball.texture = ImageTexture.create_from_image(Image.load_from_file("res://assets/ui/volleyball-icon.png"))
+	if DisplayServer.get_name() != "headless":
+		spin.atlas = ImageTexture.create_from_image(Image.load_from_file("res://assets/ui/volleyball-spin.png"))
+		spin.region = Rect2(2, 2, 192, 192)
+		ball.texture = spin
+		spin_start = Time.get_ticks_usec()
 	ball.custom_minimum_size = Vector2(188, 188)
 	ball.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ball.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -31,17 +36,6 @@ func _ready() -> void:
 	caption = Label.new()
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(caption)
-	progress = ProgressBar.new()
-	progress.custom_minimum_size.y = 7
-	progress.show_percentage = false
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#24364b")
-	track.set_corner_radius_all(3)
-	var fill := track.duplicate() as StyleBoxFlat
-	fill.bg_color = Color("#ffcd40")
-	progress.add_theme_stylebox_override("background", track)
-	progress.add_theme_stylebox_override("fill", fill)
-	content.add_child(progress)
 	update_progress(0, "Opening game" if english() else "Apertura del gioco")
 	load_game.call_deferred()
 
@@ -49,8 +43,13 @@ func english() -> bool:
 	var settings := ConfigFile.new()
 	return settings.load("user://settings.cfg") == OK and settings.get_value("settings", "language", "it") == "en"
 
-func update_progress(value: float, message: String) -> void:
-	progress.value = value
+func _process(_delta: float) -> void:
+	if spin.atlas == null:
+		return
+	var frame := int((Time.get_ticks_usec() - spin_start) * 60.0 / 1000000.0) % 180
+	spin.region = Rect2((frame % 12) * 196 + 2, floori(frame / 12.0) * 196 + 2, 192, 192)
+
+func update_progress(_value: float, message: String) -> void:
 	caption.text = message
 
 func load_game() -> void:
@@ -58,15 +57,13 @@ func load_game() -> void:
 	if status != OK:
 		load_failed()
 		return
-	var fraction := []
 	while true:
-		var state := ResourceLoader.load_threaded_get_status(MATCH_SCENE, fraction)
+		var state := ResourceLoader.load_threaded_get_status(MATCH_SCENE)
 		if state == ResourceLoader.THREAD_LOAD_LOADED:
 			break
 		if state != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			load_failed()
 			return
-		progress.value = float(fraction[0]) * 20 if not fraction.is_empty() else 0
 		await get_tree().process_frame
 	var scene := ResourceLoader.load_threaded_get(MATCH_SCENE) as PackedScene
 	if scene == null:

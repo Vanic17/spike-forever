@@ -287,12 +287,11 @@ var support_travel := PackedFloat32Array([0,0,0,0,0,0,0,0,0,0,0,0])
 
 func _ready() -> void:
 	var startup := get_tree().get_first_node_in_group("startup_progress")
-	get_window().title = "Spike Forever"
+	DisplayServer.window_set_title("Spike Forever")
 	if DisplayServer.get_name() != "headless":
 		var icon := Image.load_from_file("res://assets/ui/volleyball-icon.png")
 		if icon != null and not icon.is_empty(): DisplayServer.set_icon(icon)
 	preferences=preload("res://src/app_settings.gd").new(); preferences.game=self; add_child(preferences)
-	get_window().title="Spike Forever"
 	var arguments:=OS.get_cmdline_user_args()
 	if "--self-test" in arguments or "--fallback-test" in arguments or "--rally-test" in arguments:
 		rng.seed=194260
@@ -306,6 +305,7 @@ func _ready() -> void:
 		startup.update_progress(22, "Loading animations" if preferences.data.language == "en" else "Caricamento delle animazioni")
 		await get_tree().process_frame
 		await get_tree().process_frame
+	var loaded_clips := 0
 	for name in preload("res://src/psa_animation_library.gd").CLIPS:
 		if "--fallback-test" in OS.get_cmdline_user_args(): continue
 		var clip = PSA.new()
@@ -314,6 +314,9 @@ func _ready() -> void:
 			clip.detect_contact(name)
 			clips[name] = clip
 			print("ANIMATION ", name, ": ", clip.frames, " frames / ", clip.names.size(), " bones / ", clip.duration, "s / contact ", clip.contact_offset)
+		loaded_clips += 1
+		if startup != null and loaded_clips % 4 == 0:
+			await get_tree().process_frame
 	if not clips.is_empty():
 		for i in 7:
 			var name:="attack_tip_"+str(i)
@@ -339,10 +342,6 @@ func _ready() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 	build_arena()
-	if startup != null:
-		startup.update_progress(76, "Preparing the teams" if preferences.data.language == "en" else "Preparazione delle squadre")
-		await get_tree().process_frame
-		await get_tree().process_frame
 	for team in 2:
 		for i in 6:
 			var player = Avatar.new()
@@ -351,10 +350,6 @@ func _ready() -> void:
 			player.rotation.y = PI if team == 0 else 0.0
 			players.append(player)
 	match_management=preload("res://src/match_management.gd").new(); match_management.game=self; add_child(match_management)
-	if startup != null:
-		startup.update_progress(87, "Preparing the benches" if preferences.data.language == "en" else "Preparazione delle panchine")
-		await get_tree().process_frame
-		await get_tree().process_frame
 	arena_visuals.get_node("TeamBenches").build()
 	hud = Control.new()
 	hud.set_script(HUD)
@@ -399,6 +394,7 @@ func _ready() -> void:
 		add_child(start_menu)
 	if startup != null:
 		process_mode = Node.PROCESS_MODE_INHERIT
+		DisplayServer.window_set_title("Spike Forever")
 		startup.queue_free()
 	if self_test:
 		if "--self-test" in OS.get_cmdline_user_args(): run_tests()
