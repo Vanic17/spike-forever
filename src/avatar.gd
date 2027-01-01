@@ -437,24 +437,49 @@ func current_hand(left: bool) -> Vector3:
 	var idx: int = clips.idle.names.find("LeftHand" if left else "RightHand")
 	return global_transform * (last_pose[idx].origin*height_scale90)
 
-func serve_ball_in_hand(left: bool) -> Vector3:
-	var wrist := current_hand(left)
-	var physical_left := left != (left_handed and clip_name in ["serve_idle", "float", "power"])
-	var side := "Left" if physical_left else "Right"
-	var middle := current_joint(side + "HandMiddle1")
-	var along := (middle - wrist).limit_length(.12)
-	var palm := wrist + along * .72
-	var away := palm - global_position
-	away.y = 0.
-	var idle := clip_name == "serve_idle"
-	var outward := (Vector3.UP * (.45 if idle else 1.) + away.normalized() * (.95 if idle else .45)).normalized()
-	# Keep the ball radius clear of the hand even as the toss rotates the
-	# palm edge-on. Moving up in world space alone can intersect the knuckles.
-	var hand_axis := along.normalized()
-	var normal := outward.slide(hand_axis)
-	if normal.length_squared() < .001:
-		normal = global_basis.x.slide(hand_axis)
-	return palm + normal.normalized() * (.105 + .025 * height_scale90)
+# All serve poses share one centred grip. The release raises it slightly
+# without transferring the ball from one side of the body to the other.
+func serve_grip_center() -> Vector3:
+	var lift := 0.
+	if clip_name in ["power", "float"]:
+		var clip = clips[clip_name]
+		var release := maxf(power_transfer_start, clip.toss_release_time)
+		lift = smoothstep(release - .22, release, animation_time)
+	return Vector3(0., 1.13 + .10 * lift, .388 + .04 * lift)
+
+func serve_ball_in_hand() -> Vector3:
+	return global_transform * (serve_grip_center() * height_scale90)
+
+func apply_serve_grip(pose: Array[Transform3D], clip) -> void:
+	var weight := 1.
+	if clip_name in ["power", "float"]:
+		var release := maxf(power_transfer_start, clip.toss_release_time)
+		weight = 1. - smoothstep(release, release + .16, animation_time)
+	elif clip_name != "serve_idle":
+		return
+	if weight <= .001:
+		return
+	var center := serve_grip_center()
+	var radius := .105 / height_scale90
+	var previous_weight := reach_weight
+	reach_weight = weight
+	for side in ["Left", "Right"]:
+		var wrist: int = clip.names.find(side + "Hand")
+		var knuckle: int = clip.names.find(side + "HandMiddle1")
+		if wrist < 0 or knuckle < 0:
+			continue
+		var sign_side := 1. if side == "Left" else -1.
+		# Support the lower sides of the ball. Fingers follow the tangent
+		# towards the front, leaving the surface clear of the wrist.
+		var normal := Vector3(sign_side * .88, -.48, 0.).normalized()
+		var tangent := Vector3(-sign_side * .28, -.02, 1.).slide(normal).normalized()
+		var palm := center + normal * (radius + .023)
+		var finger_length := pose[wrist].origin.distance_to(pose[knuckle].origin)
+		solve_arm(pose, side, palm - tangent * finger_length * .64, clip.parents, .78)
+		var fingers := (pose[knuckle].origin - pose[wrist].origin).normalized()
+		if not fingers.is_zero_approx():
+			rotate_subtree(pose, wrist, Basis(Quaternion(fingers, tangent).slerp(Quaternion.IDENTITY, 1. - weight)), clip.parents)
+	reach_weight = previous_weight
 
 func current_joint(name: String) -> Vector3:
 	if last_pose.is_empty(): return contact_world("block")
@@ -1001,13 +1026,6 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 			head_angles = head_angles.lerp(focus,1.-exp(-_dt*attention*(11.+intent.individuality*3.)))
 			rotate_subtree(normalized,head,Basis(Vector3.UP,head_angles.x)*Basis(Vector3.RIGHT,head_angles.y),clip.parents)
 	# Source root travel must not move a mesh independently of its gameplay actor.
-	if clip_name=="power" and animation_time<power_transfer_start+0.35:
-		# This source tosses with the RIGHT hand. Transfer from the idle hold
-		# into that palm once, then preserve the actual original throwing arc.
-		var saved_reach := reach_weight
-		reach_weight=1.0-smoothstep(power_transfer_start,power_transfer_start+0.35,animation_time)
-		solve_arm(normalized,"Left" if left_handed else "Right",power_transfer_from/height_scale90,clip.parents,1.5)
-		reach_weight=saved_reach
 	var physical_reach:=reach_weight
 	visual_ik=_dt>0.
 	if visual_ik:
@@ -1084,6 +1102,7 @@ func apply_pose(_dt: float, contact_only: bool = false) -> void:
 			var arm: Vector3 = normalized[hand].origin - pivot
 			var turn := Basis(Quaternion(arm.normalized(), (arm + delta).normalized()))
 			rotate_subtree(normalized, shoulder, turn, clip.parents)
+	apply_serve_grip(normalized, clip)
 	if contact_only:
 		# Physics reads wrists and palms without changing the displayed rig
 		# or resetting the filters that smooth the next drawn frame.

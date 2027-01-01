@@ -395,15 +395,25 @@ func _ready() -> void:
 	if startup != null:
 		process_mode = Node.PROCESS_MODE_INHERIT
 		var ready_path := OS.get_environment("SPIKE_STARTUP_READY")
-		if not ready_path.is_empty() and not preferences.dry_run and preferences.data.mode == 2:
-			preferences.apply_display(preferences.data)
 		DisplayServer.window_set_title("Spike Forever")
 		startup.update_progress(100, "Ready" if preferences.data.language == "en" else "Pronto")
 		startup.queue_free()
 		if not ready_path.is_empty():
 			await get_tree().process_frame
 			var ready_file := FileAccess.open(ready_path, FileAccess.WRITE)
-			if ready_file != null: ready_file.close()
+			if ready_file != null:
+				ready_file.close()
+				# The launcher removes its marker after its animation window closes.
+				var deadline := Time.get_ticks_msec() + 1800
+				while FileAccess.file_exists(ready_path) and Time.get_ticks_msec() < deadline:
+					await get_tree().process_frame
+			if not preferences.dry_run:
+				get_window().mode = Window.MODE_WINDOWED
+				if not preferences.apply_display(preferences.data):
+					get_window().mode = Window.MODE_FULLSCREEN
+				DisplayServer.window_set_title("Spike Forever")
+				Engine.max_fps = preferences.data.fps
+				get_window().grab_focus()
 	if self_test:
 		if "--self-test" in OS.get_cmdline_user_args(): run_tests()
 		elif "--fallback-test" in OS.get_cmdline_user_args():
@@ -914,7 +924,7 @@ func reset_rally() -> void:
 	serving.prepare_contact("serve_idle", 0)
 	serving.play("serve_idle", 1, true)
 	serving.tick(0, false)
-	ball_pos = serving.serve_ball_in_hand(true)
+	ball_pos = serving.serve_ball_in_hand()
 	ball_vel = Vector3.ZERO
 	set_phase("SERVE")
 	block_time = -100
@@ -943,7 +953,7 @@ func reset_rally() -> void:
 				players[i].velocity=previous_movement[i].velocity
 				players[i].acceleration=previous_movement[i].acceleration
 				players[i].rotation.y=previous_movement[i].yaw
-			ball_pos=serving.serve_ball_in_hand(true)
+			ball_pos=serving.serve_ball_in_hand()
 		legend_match.on_reset()
 
 func log_rally_event(kind: String, details: Dictionary = {}) -> void:
@@ -1183,7 +1193,7 @@ func begin_serve_toss() -> void:
 		release_serve_toss()
 	else:
 		player.apply_pose(0,true)
-		ball_pos=player.serve_ball_in_hand(action=="float")
+		ball_pos=player.serve_ball_in_hand()
 
 func serve_start_time(action: String) -> float:
 	if not clips.has(action): return 0.0
@@ -1198,7 +1208,7 @@ func serve_start_time(action: String) -> float:
 func release_serve_toss() -> void:
 	var player = players[serve_motion_player]
 	player.apply_pose(0,true)
-	toss_origin = player.serve_ball_in_hand(serve_motion_action=="float")
+	toss_origin = player.serve_ball_in_hand()
 	ball_pos = toss_origin
 	var point: Vector3 = player.contact_world(serve_motion_action)
 	if serve_motion_active:
@@ -2236,7 +2246,7 @@ func step(dt: float) -> void:
 				serve_windup_left = maxf(0, serve_windup_left - dt)
 				serving.prepare_contact(serve_motion_action, serve_windup_left + serve_toss_duration)
 				serving.apply_pose(0,true)
-				ball_pos = serving.serve_ball_in_hand(serve_motion_action=="float")
+				ball_pos = serving.serve_ball_in_hand()
 				if serve_windup_left <= 0: release_serve_toss()
 			if serve_windup_left <= 0:
 				toss_elapsed = minf(serve_toss_duration, toss_elapsed + toss_dt)
@@ -2245,7 +2255,7 @@ func step(dt: float) -> void:
 				if toss_elapsed >= serve_toss_duration and serve_pending:
 					serve_ball(server, serve_power)
 		elif not toss_active:
-			ball_pos = serving.serve_ball_in_hand(true)
+			ball_pos = serving.serve_ball_in_hand()
 		if cpu_team(server) and phase_time > 0.65 and not toss_active and not serve_adjusting and (not legend_controls_enabled() or legend_match.cpu_serve_ready()):
 			serve_type = 0 if serving.roster_identity.get("serve_preference","jump")=="float" else 1
 			serve_power = PlayerStats.ai_power(self,server_index(server),"battuta") if use_player_stats else rng.randf_range(0.55,1.08)

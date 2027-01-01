@@ -25,7 +25,7 @@ internal static class Launcher
             @"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "SystemProductName", ""));
         bool claw8 = model.IndexOf("Claw 8 AI", StringComparison.OrdinalIgnoreCase) >= 0 ||
             model.IndexOf("A2VM", StringComparison.OrdinalIgnoreCase) >= 0;
-        var info = new ProcessStartInfo(engine, "--path \"" + root.TrimEnd(Path.DirectorySeparatorChar) + "\"" +
+        var info = new ProcessStartInfo(engine, "--windowed --path \"" + root.TrimEnd(Path.DirectorySeparatorChar) + "\"" +
             (claw8 ? " -- --claw8" : ""));
         info.WorkingDirectory = root;
         info.UseShellExecute = false;
@@ -58,7 +58,10 @@ internal static class Launcher
         private readonly string readyFile;
         private readonly Stopwatch clock = new Stopwatch();
         private readonly Timer timer = new Timer { Interval = 15 };
-        private Process game;
+        private volatile Process game;
+        private System.Threading.Timer progressPoll;
+        private volatile int pendingProgress;
+        private volatile bool menuReady;
         private int targetProgress;
         private double shownProgress;
         private double lastTick;
@@ -87,11 +90,11 @@ internal static class Launcher
                     return;
                 }
                 double now = clock.Elapsed.TotalSeconds;
-                ReadProgress();
-                if (File.Exists(readyFile))
+                targetProgress = pendingProgress;
+                if (readyAt < 0 && menuReady) readyAt = now;
+                if (readyAt >= 0)
                 {
                     targetProgress = 100;
-                    if (readyAt < 0) readyAt = now;
                     if (now - readyAt >= .20)
                     {
                         Close();
@@ -100,19 +103,20 @@ internal static class Launcher
                 }
                 shownProgress = Math.Min(targetProgress, shownProgress + 155 * (now - lastTick));
                 lastTick = now;
-                Invalidate();
+                Invalidate(AnimationBounds());
             };
         }
 
-        private void ReadProgress()
+        private void ReadProgress(object state)
         {
+            if (File.Exists(readyFile)) menuReady = true;
             if (!File.Exists(readyFile + ".progress")) return;
             try
             {
                 using (var stream = new FileStream(readyFile + ".progress", FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
                     int value = stream.ReadByte();
-                    if (value >= 0 && value <= 100) targetProgress = Math.Max(targetProgress, value);
+                    if (value >= 0 && value <= 100) pendingProgress = Math.Max(pendingProgress, value);
                 }
             }
             catch (IOException)
@@ -126,15 +130,28 @@ internal static class Launcher
             base.OnShown(args);
             clock.Start();
             timer.Start();
-            BeginInvoke((MethodInvoker)delegate
+            progressPoll = new System.Threading.Timer(ReadProgress, null, 0, 75);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 try { game = Process.Start(startInfo); }
                 catch (Exception error)
                 {
-                    MessageBox.Show(this, error.Message, Text);
-                    Close();
+                    if (!IsDisposed && IsHandleCreated)
+                        BeginInvoke((MethodInvoker)delegate
+                        {
+                            MessageBox.Show(this, error.Message, Text);
+                            Close();
+                        });
                 }
             });
+        }
+
+        private Rectangle AnimationBounds()
+        {
+            int edge = Math.Min(400, ClientSize.Height / 3);
+            int width = Math.Max(edge, Math.Min(430, ClientSize.Width * 3 / 5));
+            return new Rectangle((ClientSize.Width - width) / 2 - 2,
+                (ClientSize.Height - edge - 84) / 2 - 2, width + 4, edge + 65);
         }
 
         protected override void OnPaint(PaintEventArgs args)
@@ -144,7 +161,7 @@ internal static class Launcher
             int edge = Math.Min(400, ClientSize.Height / 3);
             var ball = new Rectangle((ClientSize.Width - edge) / 2, (ClientSize.Height - edge - 84) / 2, edge, edge);
             var source = new Rectangle((frame % 12) * 196 + 2, (frame / 12) * 196 + 2, 192, 192);
-            args.Graphics.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            args.Graphics.InterpolationMode = InterpolationMode.Bilinear;
             args.Graphics.DrawImage(atlas, ball, source, GraphicsUnit.Pixel);
             int width = Math.Min(430, ClientSize.Width * 3 / 5);
             int x = (ClientSize.Width - width) / 2;
@@ -175,11 +192,19 @@ internal static class Launcher
             }
         }
 
+        protected override void OnFormClosed(FormClosedEventArgs args)
+        {
+            base.OnFormClosed(args);
+            if (readyAt >= 0)
+                File.Delete(readyFile);
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
                 timer.Dispose();
+                if (progressPoll != null) progressPoll.Dispose();
                 atlas.Dispose();
                 if (game != null) game.Dispose();
             }

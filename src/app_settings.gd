@@ -26,13 +26,14 @@ func _ready():
 	italian_translation=Language.new(); italian_translation.locale="it"; TranslationServer.add_translation(italian_translation)
 	dry_run=DisplayServer.get_name()=="headless" or "--settings-test" in OS.get_cmdline_user_args()
 	load_config(); TranslationServer.set_locale(data.language); Textures.max_size=data.textures
-	if not loaded:
+	var native_splash := not OS.get_environment("SPIKE_STARTUP_READY").is_empty()
+	if not loaded and not native_splash:
 		var window=get_window()
 		data.mode=2 if window.mode==Window.MODE_EXCLUSIVE_FULLSCREEN else (1 if window.mode==Window.MODE_FULLSCREEN else 0)
 		data.width=maxi(1024,window.size.x); data.height=maxi(600,window.size.y)
 	if not dry_run and data.mode==2: discover_displays()
-	if not dry_run and data.mode==1: get_window().mode=Window.MODE_FULLSCREEN
-	if not dry_run and data.mode==0: get_window().mode=Window.MODE_WINDOWED
+	if not dry_run and not native_splash and data.mode==1: get_window().mode=Window.MODE_FULLSCREEN
+	if not dry_run and not native_splash and data.mode==0: get_window().mode=Window.MODE_WINDOWED
 	call_deferred("startup")
 func load_config():
 	var config=ConfigFile.new(); loaded=config.load(config_path)==OK
@@ -70,7 +71,8 @@ static func sanitize(values: Dictionary) -> Dictionary:
 	return result
 func startup():
 	var use_native_splash := not OS.get_environment("SPIKE_STARTUP_READY").is_empty()
-	apply(data, loaded and not (use_native_splash and data.mode == 2))
+	apply(data, loaded and not use_native_splash)
+	if use_native_splash and not dry_run: Engine.max_fps = 60
 func helper(arguments: PackedStringArray) -> Dictionary:
 	var output: Array=[]
 	var path:=ProjectSettings.globalize_path("res://tools/DisplayModes.exe")

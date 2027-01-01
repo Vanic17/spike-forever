@@ -11,6 +11,8 @@ func _ready() -> void:
 	layer = 100
 	add_to_group("startup_progress")
 	DisplayServer.window_set_title("Spike Forever")
+	if not marker_path.is_empty() and DisplayServer.get_name() != "headless":
+		get_window().mode = Window.MODE_MINIMIZED
 	var background := ColorRect.new()
 	background.color = Color("#07121e")
 	add_child(background)
