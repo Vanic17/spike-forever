@@ -69,7 +69,8 @@ static func sanitize(values: Dictionary) -> Dictionary:
 	for key in AUDIO_BUSES: result[key]=clampi(result[key],0,100)
 	return result
 func startup():
-	apply(data,loaded)
+	var use_native_splash := not OS.get_environment("SPIKE_STARTUP_READY").is_empty()
+	apply(data, loaded and not (use_native_splash and data.mode == 2))
 func helper(arguments: PackedStringArray) -> Dictionary:
 	var output: Array=[]
 	var path:=ProjectSettings.globalize_path("res://tools/DisplayModes.exe")

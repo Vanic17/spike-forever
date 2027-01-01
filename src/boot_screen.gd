@@ -23,7 +23,7 @@ func _ready() -> void:
 	center.add_child(content)
 
 	var ball := TextureRect.new()
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and OS.get_environment("SPIKE_STARTUP_READY").is_empty():
 		spin.atlas = ImageTexture.create_from_image(Image.load_from_file("res://assets/ui/volleyball-spin.png"))
 		spin.region = Rect2(2, 2, 192, 192)
 		ball.texture = spin

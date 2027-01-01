@@ -394,8 +394,15 @@ func _ready() -> void:
 		add_child(start_menu)
 	if startup != null:
 		process_mode = Node.PROCESS_MODE_INHERIT
+		var ready_path := OS.get_environment("SPIKE_STARTUP_READY")
+		if not ready_path.is_empty() and not preferences.dry_run and preferences.data.mode == 2:
+			preferences.apply_display(preferences.data)
 		DisplayServer.window_set_title("Spike Forever")
 		startup.queue_free()
+		if not ready_path.is_empty():
+			await get_tree().process_frame
+			var ready_file := FileAccess.open(ready_path, FileAccess.WRITE)
+			if ready_file != null: ready_file.close()
 	if self_test:
 		if "--self-test" in OS.get_cmdline_user_args(): run_tests()
 		elif "--fallback-test" in OS.get_cmdline_user_args():
